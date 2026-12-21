@@ -1,11 +1,11 @@
-# GitHub Actions workflow for SonarQube Cloud scanning
 name: SonarQube
 
 on:
   push:
-    branches: [main]
+    branches: [main, demo-flaky]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   sonarqube:
@@ -33,5 +33,4 @@ jobs:
         run: |
           npx sonarqube-scanner \
             -Dsonar.projectKey=testtrust-target-app \
-            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }} \
-            || true
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
