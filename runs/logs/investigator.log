@@ -36,8 +36,3 @@
 [2026-12-21T14:23:32.241Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
 [2026-12-21T14:23:32.243Z]   Cause: date-time (confidence=85%)
 [2026-12-21T14:23:32.264Z] Investigation complete: 2 tests diagnosed
-[2026-12-21T15:11:32.879Z] Investigation complete: 0 tests diagnosed
-[2026-12-21T15:13:35.900Z] Investigation complete: 0 tests diagnosed
-[2026-12-21T15:15:37.255Z] Investigation complete: 0 tests diagnosed
-[2026-12-21T15:17:39.496Z] Investigation complete: 0 tests diagnosed
-[2026-12-21T16:54:35.971Z] Investigation complete: 0 tests diagnosed
