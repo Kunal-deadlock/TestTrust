@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 
 // Buggy production helper: returns n-1 instead of n
 function countItems(items: unknown[]): number {
-  return items.length - 1; // BUG: off by one
+  return items.length; // BUG: off by one
 }
 
 describe('flaky real bug (seeded)', () => {
