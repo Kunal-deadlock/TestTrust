@@ -1,8 +1,8 @@
-import { defineTeam, runAgent } from '@future-agi/omega-core';
+import { defineTeam } from '@future-agi/omega-core';
 import { detectFlakyTests } from './agents/detector';
 import { investigateFlakyTests } from './agents/investigator';
 import { fixAllDiagnosed } from './agents/fixer';
-import { verifyAllDiagnoses } from './agents/verifier';
+import { verifyAll } from './agents/verifier';
 import { generateMorningReport } from './agents/reporter';
 import { RunStateManager } from './lib/state';
 import { join } from 'node:path';
@@ -112,28 +112,28 @@ export class TestTrustTeam {
 
     stepLog(`Starting night run ${runId}`);
 
-    // Step 1: Detect (Kilo's Detector)
+    // Step 1: Detect
     stepLog('Step 1: Detect flaky tests');
     const queue = await detectFlakyTests(this.config.testRepeats);
     stepLog(`Detection complete: ${queue.length} flaky tests`);
 
-    // Step 2: Investigate (Tirion's Investigator)
+    // Step 2: Investigate
     stepLog('Step 2: Investigate root causes');
     const diagnoses = await investigateFlakyTests();
     stepLog(`Investigation complete: ${diagnoses.length} diagnosed`);
 
-    // Step 3: Fix (Tirion's Fixer - calls tirion --prompt)
+    // Step 3: Fix
     const testsToFix = diagnoses.slice(0, this.config.maxTestsPerNight);
     stepLog(`Step 3: Fix up to ${testsToFix.length} tests`);
     const fixes = await fixAllDiagnosed();
     stepLog(`Fixing complete: ${fixes.filter((f) => f.status === 'fixed').length} fixed`);
 
-    // Step 4: Verify (Tirion's Verifier)
+    // Step 4: Verify
     stepLog('Step 4: Verify fixes');
-    const verifications = await verifyAllDiagnoses();
-    stepLog(`Verification complete: ${verifications.filter((v) => v.verdict === 'PASS').length}/${verifications.length} passed`);
+    const verifications = await verifyAll();
+    stepLog(`Verification complete: ${verifications.filter((v) => v.status === 'verified').length}/${verifications.length} passed`);
 
-    // Step 5: Report (Kilo's Reporter)
+    // Step 5: Report
     stepLog('Step 5: Generate morning report');
     const report = generateMorningReport();
     console.log(report);
@@ -150,7 +150,7 @@ export class TestTrustTeam {
 
 const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
 const argvFile = process.argv[1];
-if (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/')) {
+if (argvFile && (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/'))) {
   const team = new TestTrustTeam();
   team.runNight().catch((err) => {
     console.error(`[team] Fatal: ${err.message}`);

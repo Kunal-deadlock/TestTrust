@@ -52,16 +52,30 @@ function log(msg: string): void {
 }
 
 function runTest(testPath: string): { passed: boolean; output: string } {
-  const r = spawnSync('npx', ['vitest', 'run', testPath, '--reporter=dot'], {
-    cwd: TARGET_APP,
-    encoding: 'utf8',
-    timeout: 120000,
-    shell: true,
-  });
-  const output = `${r.stdout || ''}\n${r.stderr || ''}`.trim();
-  return { passed: r.status === 0, output };
+  try {
+    const r = spawnSync('npx', ['vitest', 'run', testPath, '--reporter=dot'], {
+      cwd: TARGET_APP,
+      encoding: 'utf8',
+      timeout: 120000,
+      shell: true,
+    });
+    const output = `${r.stdout || ''}\n${r.stderr || ''}`.trim();
+    if (r.error) {
+      log(`Could not run vitest for ${testPath}: ${r.error.message}`);
+      return { passed: false, output };
+    }
+    return { passed: r.status === 0, output };
+  } catch (err) {
+    log(`Could not run vitest for ${testPath}: ${(err as Error).message}`);
+    return { passed: false, output: '' };
+  }
 }
 
+/**
+ * Anti-cheat checks. These rules must not be weakened: a fix that skips tests,
+ * removes tests, or replaces real assertions with trivial ones is rejected and
+ * the fixer's changes are rolled back.
+ */
 function antiCheat(source: string): string[] {
   const v: string[] = [];
   if (/\.skip\s*\(/.test(source)) v.push('.skip() used');
@@ -74,10 +88,26 @@ function antiCheat(source: string): string[] {
   return v;
 }
 
+/**
+ * Git rollback safety: restore every file the fixer touched from the last
+ * committed state (`git checkout -- <file>`). Only files reported by the fixer
+ * are restored. If git cannot restore a file we log it loudly and fail the fix.
+ */
 function rollback(files: string[]): void {
   for (const f of files) {
-    spawnSync('git', ['-C', TARGET_APP, 'checkout', '--', f], { encoding: 'utf8' });
-    log(`Rolled back ${f}`);
+    try {
+      const r = spawnSync('git', ['-C', TARGET_APP, 'checkout', '--', f], { encoding: 'utf8' });
+      if (r.error || r.status !== 0) {
+        log(
+          `WARNING: git rollback failed for ${f}: ` +
+            `${r.error?.message || (r.stderr || '').trim() || `exit ${r.status}`}`,
+        );
+      } else {
+        log(`Rolled back ${f}`);
+      }
+    } catch (err) {
+      log(`WARNING: git rollback threw for ${f}: ${(err as Error).message}`);
+    }
   }
 }
 
@@ -184,7 +214,11 @@ export async function verifyAll(): Promise<VerificationResult[]> {
   return results;
 }
 
-verifyAll().catch((err) => {
-  log(`Verifier failed: ${(err as Error).message}`);
-  process.exit(1);
-});
+const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
+const argvFile = process.argv[1];
+if (argvFile && (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/'))) {
+  verifyAll().catch((err) => {
+    log(`Verifier failed: ${(err as Error).message}`);
+    process.exit(1);
+  });
+}

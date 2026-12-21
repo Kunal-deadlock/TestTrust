@@ -1,5 +1,5 @@
-﻿import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const CWD = join(import.meta.dirname, '..');
@@ -27,7 +27,37 @@ function log(msg: string): void {
 }
 
 function saveState(s: OrchestratorState): void {
-  writeFileSync(STATE_FILE, JSON.stringify(s, null, 2));
+  try {
+    mkdirSync(RUNS_DIR, { recursive: true });
+    writeFileSync(STATE_FILE, JSON.stringify(s, null, 2));
+  } catch (err) {
+    log(`Warning: could not save orchestrator state: ${(err as Error).message}`);
+  }
+}
+
+/**
+ * Remove artifacts from prior runs so a fresh run never mixes old results with
+ * new ones. The detector always writes a new queue; this also clears diagnosis,
+ * fixes, verification, sonar gate and reports.
+ */
+function clearStaleArtifacts(): void {
+  const targets = [
+    join(RUNS_DIR, 'queue.json'),
+    join(RUNS_DIR, 'report.json'),
+    join(RUNS_DIR, 'report.md'),
+    join(RUNS_DIR, 'sonar-gate.json'),
+    join(RUNS_DIR, 'diagnosis'),
+    join(RUNS_DIR, 'fixes'),
+    join(RUNS_DIR, 'verification'),
+  ];
+  for (const target of targets) {
+    try {
+      if (existsSync(target)) rmSync(target, { recursive: true, force: true });
+    } catch (err) {
+      log(`Warning: could not clear ${target}: ${(err as Error).message}`);
+    }
+  }
+  log('Cleared stale artifacts from runs/.');
 }
 
 function loadState(fresh: boolean): OrchestratorState {
@@ -36,7 +66,9 @@ function loadState(fresh: boolean): OrchestratorState {
       const s = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
       log(`Resuming run ${s.runId}`);
       return s;
-    } catch {}
+    } catch (err) {
+      log(`Could not read orchestrator state (${(err as Error).message}); starting a new run.`);
+    }
   }
   const s: OrchestratorState = {
     runId: `run-${Date.now()}`,
@@ -55,11 +87,20 @@ function runCycle(state: OrchestratorState): boolean {
       continue;
     }
     log(`Running ${step.name}...`);
-    const res = spawnSync('npx', ['tsx', step.script], { stdio: 'inherit', cwd: CWD, shell: true });
-    if (res.status !== 0) {
+    let status: number | null = null;
+    try {
+      const res = spawnSync('npx', ['tsx', step.script], { stdio: 'inherit', cwd: CWD, shell: true });
+      if (res.error) log(`${step.name} spawn error: ${res.error.message}`);
+      status = res.status;
+    } catch (err) {
+      log(`${step.name} threw: ${(err as Error).message}`);
+    }
+    if (status !== 0) {
       state.steps[step.name] = 'failed';
       saveState(state);
-      log(`${step.name} FAILED (exit ${res.status}). State saved; rerun to resume.`);
+      log(
+        `${step.name} FAILED (exit ${status ?? 'unknown'}). State saved; rerun with no --fresh flag to resume.`,
+      );
       return false;
     }
     state.steps[step.name] = 'done';
@@ -78,7 +119,7 @@ function sleep(ms: number): void {
 
 function main(): void {
   const args = process.argv.slice(2);
-  const fresh = args.includes('--fresh');
+  const freshFlag = args.includes('--fresh');
   const hoursIdx = args.indexOf('--hours');
   const hours = hoursIdx >= 0 ? Number(args[hoursIdx + 1]) : 0;
 
@@ -88,7 +129,9 @@ function main(): void {
     while (Date.now() < endAt) {
       cycle++;
       log(`=== long-run mode: cycle ${cycle} ===`);
-      runCycle(loadState(true));
+      clearStaleArtifacts();
+      const ok = runCycle(loadState(true));
+      if (!ok) log(`Cycle ${cycle} ended with a failed step; continuing soak loop.`);
       const remaining = endAt - Date.now();
       if (remaining <= 0) break;
       const waitMs = Math.min(60_000, remaining);
@@ -99,7 +142,10 @@ function main(): void {
     return;
   }
 
-  const ok = runCycle(loadState(fresh));
+  // A run is fresh when --fresh is passed or no saved state exists.
+  const fresh = freshFlag || !existsSync(STATE_FILE);
+  if (fresh) clearStaleArtifacts();
+  const ok = runCycle(loadState(freshFlag));
   process.exit(ok ? 0 : 1);
 }
 

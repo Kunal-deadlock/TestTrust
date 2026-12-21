@@ -1,7 +1,6 @@
-﻿import { execSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { runAgent } from '@future-agi/omega-core';
 import { loadCheckpoint, saveCheckpoint, createInitialState, recordCrash, recordResume } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -9,6 +8,10 @@ const RUNS_DIR = join(ROOT, 'runs');
 const QUEUE_FILE = join(RUNS_DIR, 'queue.json');
 const TARGET_APP = join(ROOT, 'target-app');
 const DEFAULT_REPEATS = 10;
+
+// Vitest verbose markers: U+2713 (check) for pass, U+00D7 (times) for fail.
+const PASS_MARK = '\u2713';
+const FAIL_MARK = '\u00d7';
 
 interface TestResult {
   testPath: string;
@@ -42,7 +45,9 @@ function ensureDirs(): void {
 
 function log(msg: string): void {
   const ts = new Date().toISOString();
-  writeFileSync(join(RUNS_DIR, 'logs', 'detector.log'), `[${ts}] ${msg}\n`, { flag: 'a' });
+  try {
+    writeFileSync(join(RUNS_DIR, 'logs', 'detector.log'), `[${ts}] ${msg}\n`, { flag: 'a' });
+  } catch {}
   process.stdout.write(`[detector] ${msg}\n`);
 }
 
@@ -53,13 +58,16 @@ function stripAnsi(text: string): string {
 
 function parseVitestOutput(raw: string, repeat: number): TestResult[] {
   const results: TestResult[] = [];
+  const lineRe = new RegExp(
+    `^\\s*([${PASS_MARK}${FAIL_MARK}])\\s+(.+?)\\s+>\\s+(.+?)(?:\\s+\\d+(?:\\.\\d+)?\\s*m?s)?\\s*$`,
+  );
   for (const line of stripAnsi(raw).split(/\r?\n/)) {
-    const match = line.match(/^\s*([âœ“Ã—])\s+(.+?)\s+>\s+(.+?)(?:\s+\d+(?:\.\d+)?\s*m?s)?\s*$/);
+    const match = line.match(lineRe);
     if (!match) continue;
     results.push({
       testPath: match[2],
       testName: match[3],
-      pass: match[1] === 'âœ“',
+      pass: match[1] === PASS_MARK,
       runId: repeat,
     });
   }
@@ -77,8 +85,13 @@ function runTestSuite(repeat: number): TestResult[] {
     return parseVitestOutput(output, repeat);
   } catch (err) {
     const e = err as any;
-    log(`Test suite run ${repeat} exited with code: ${e.status}`);
-    return parseVitestOutput(String(e.stdout || e.stderr || ''), repeat);
+    log(`Test suite run ${repeat} exited with code: ${e.status ?? 'unknown'} (some tests failed or timed out)`);
+    const raw = `${e.stdout || ''}\n${e.stderr || ''}`;
+    const results = parseVitestOutput(raw, repeat);
+    if (results.length === 0) {
+      log(`Warning: could not parse any test lines from run ${repeat}. Check the vitest output format.`);
+    }
+    return results;
   }
 }
 
@@ -96,11 +109,12 @@ function computeFlipRate(results: TestResult[]): Map<string, QueueItem> {
     const total = testRuns.length;
     const passed = testRuns.filter((r) => r.pass).length;
     const failed = total - passed;
-    // Flip rate: runs where result differed from the majority result
+    // Flip rate: runs where the result differed from the majority result.
     const majorityPass = passed >= failed;
     const flips = majorityPass ? failed : passed;
     const flipRate = total > 0 ? flips / total : 0;
 
+    // A test that fails every run is not flaky, but it is still a real bug.
     const alwaysFails = failed === total && total > 0;
     if (flipRate > 0 || alwaysFails) {
       queue.set(key, {
@@ -120,15 +134,6 @@ function computeFlipRate(results: TestResult[]): Map<string, QueueItem> {
   return queue;
 }
 
-function loadExistingQueue(): QueueItem[] {
-  if (!existsSync(QUEUE_FILE)) return [];
-  try {
-    return JSON.parse(readFileSync(QUEUE_FILE, 'utf8')) as QueueItem[];
-  } catch {
-    return [];
-  }
-}
-
 function saveQueue(queue: QueueItem[]): void {
   writeFileSync(QUEUE_FILE, JSON.stringify(queue, null, 2));
 }
@@ -138,69 +143,60 @@ export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<Queue
   const runId = Date.now().toString();
   log(`Starting detection run ${runId} with ${repeats} repeats`);
 
-  // Check for existing checkpoint (crash recovery)
+  // Record crash recovery if a previous run was interrupted mid-step.
   const state = loadCheckpoint(RUNS_DIR);
-  const existingQueue = loadExistingQueue();
-  if (state && state.lastStep === 'detect' && existingQueue.length > 0) {
-    log(`Resuming from checkpoint: detection already completed for run ${state.runId}`);
-    return existingQueue;
-  }
-
-  // Record crash recovery if we have an incomplete previous run
   if (state && state.crashLog.length > 0 && !state.crashLog[state.crashLog.length - 1].resumedAt) {
     recordCrash(RUNS_DIR, new Date().toISOString());
     log(`Recovery: previous run stopped at ${state.lastStep}, resuming`);
   }
 
-  // Run the suite `repeats` times and keep every result for flip-rate computation.
+  // Always scan fresh: the queue is rebuilt from this run's results.
   const allTestResults: TestResult[] = [];
   for (let i = 0; i < repeats; i++) {
     log(`Running suite iteration ${i + 1}/${repeats}`);
     const results = runTestSuite(i + 1);
     allTestResults.push(...results);
-    log(`Iteration ${i + 1}: ${results.length} test results recorded`);
+    const passed = results.filter((r) => r.pass).length;
+    log(
+      `Iteration ${i + 1}: scanned ${results.length} test results ` +
+        `(${passed} passed, ${results.length - passed} failed)`,
+    );
   }
 
   const queueMap = computeFlipRate(allTestResults);
-  const newQueueItems = Array.from(queueMap.values());
+  const queueItems = Array.from(queueMap.values()).sort((a, b) => b.flipRate - a.flipRate);
 
-  // Merge with existing queue (idempotent: skip tests already detected with same flip rate)
-  const existing = loadExistingQueue();
-  const merged = [...newQueueItems];
-  for (const item of newQueueItems) {
-    const existingIdx = merged.findIndex((q) => q.testId === item.testId);
-    if (existingIdx >= 0) {
-      // Update flip rate if changed
-      merged[existingIdx] = { ...merged[existingIdx], flipRate: item.flipRate, runs: item.runs };
-    } else {
-      merged.push(item);
-    }
+  const uniqueScanned = new Set(allTestResults.map((r) => `${r.testPath}::${r.testName}`)).size;
+  if (uniqueScanned === 0) {
+    log('Warning: parsed 0 test cases across all repeats. Detection cannot flag flaky tests.');
   }
-
-  // Sort by flip rate descending
-  merged.sort((a, b) => b.flipRate - a.flipRate);
-
-  saveQueue(merged);
+  saveQueue(queueItems);
 
   // Update checkpoint
-  const newState = createInitialState(runId);
+  const newState = state ?? createInitialState(runId);
+  newState.runId = runId;
   newState.lastStep = 'detect';
-  newState.completedTests = merged.map((q) => q.testId);
+  newState.completedTests = queueItems.map((q) => q.testId);
   saveCheckpoint(RUNS_DIR, newState);
-
   recordResume(RUNS_DIR, new Date().toISOString(), 'detect step');
 
-  log(`Detection complete: ${merged.length} flaky tests detected`);
-  for (const item of merged) {
-    log(`  ${item.testPath} flipRate=${(item.flipRate * 100).toFixed(1)}%`);
+  log(
+    `Detection complete: ${allTestResults.length} test executions parsed across ${repeats} runs; ` +
+      `${uniqueScanned} test cases scanned, ${queueItems.length} flaky flagged`,
+  );
+  for (const item of queueItems) {
+    log(
+      `  ${item.testPath} flipRate=${(item.flipRate * 100).toFixed(1)}% ` +
+        `(${item.failedRuns}/${item.totalRuns} runs failed)`,
+    );
   }
 
-  return merged;
+  return queueItems;
 }
 
 const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
 const argvFile = process.argv[1];
-if (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/')) {
+if (argvFile && (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/'))) {
   const repeats = parseInt(process.argv[2] || String(DEFAULT_REPEATS), 10);
   detectFlakyTests(repeats).catch((err) => {
     log(`Detector failed: ${(err as Error).message}`);

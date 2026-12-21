@@ -1,4 +1,4 @@
-﻿import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const CWD = join(import.meta.dirname, '..');
@@ -34,7 +34,12 @@ function readProps(path: string): Record<string, string> {
 }
 
 async function getJson(path: string): Promise<any> {
-  const res = await fetch(`${HOST}${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+  let res: Response;
+  try {
+    res = await fetch(`${HOST}${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+  } catch (err) {
+    throw new Error(`network error for ${path}: ${(err as Error).message}`);
+  }
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`HTTP ${res.status} for ${path}: ${body.slice(0, 200)}`);
@@ -64,46 +69,90 @@ async function main(): Promise<void> {
 
   log(`Project: ${projectKey}`);
 
-  let gate: any;
+  // Query the quality gate and the open issue count independently so that a
+  // failed gate request still records the real issue count.
+  let gate: any = null;
+  let gateError: string | null = null;
   try {
     gate = await getJson(`/api/qualitygates/project_status?projectKey=${encodeURIComponent(projectKey)}`);
-  } catch (e: any) {
-    log(`Quality gate request failed: ${e.message}`);
-    if (STRICT) process.exit(1);
-    return;
-  }
-
-  const status = gate?.projectStatus?.status ?? 'UNKNOWN';
-  const conditions = gate?.projectStatus?.conditions ?? [];
-  const failed = conditions.filter((c: any) => c.status !== 'OK');
-
-  log(`Quality gate status: ${status}`);
-  for (const c of failed) {
-    log(`  FAIL ${c.metricKey}: actual=${c.actualValue} (threshold ${c.comparator} ${c.errorThreshold})`);
+  } catch (err: any) {
+    gateError = err.message;
+    log(`Quality gate request failed: ${gateError}`);
   }
 
   let openIssues = -1;
+  let issuesError: string | null = null;
   try {
-    const issues = await getJson(`/api/issues/search?componentKeys=${encodeURIComponent(projectKey)}&resolved=false&ps=1`);
+    const issues = await getJson(
+      `/api/issues/search?componentKeys=${encodeURIComponent(projectKey)}&resolved=false&ps=1`,
+    );
     openIssues = issues?.paging?.total ?? -1;
-    log(`Open issues: ${openIssues}`);
-  } catch (e: any) {
-    log(`Issue search failed: ${e.message}`);
+  } catch (err: any) {
+    issuesError = err.message;
+    log(`Issue search failed: ${issuesError}`);
   }
+  if (openIssues >= 0) log(`Open issues: ${openIssues}`);
+
+  const status: string = gate?.projectStatus?.status ?? (gateError ? 'ERROR' : 'UNKNOWN');
+  const conditions = gate?.projectStatus?.conditions ?? [];
+  const failed = conditions.filter((c: any) => c.status !== 'OK');
+
+  if (!gateError) {
+    log(`Quality gate status: ${status}`);
+    for (const c of failed) {
+      log(`  FAIL ${c.metricKey}: actual=${c.actualValue} (threshold ${c.comparator} ${c.errorThreshold})`);
+    }
+    if (status === 'NONE') {
+      log('No quality gate is assigned to this branch. Treating as a warning, not a failure.');
+    }
+  }
+
+  const warning =
+    gateError ? `gate request failed: ${gateError}` :
+    issuesError ? `issue search failed: ${issuesError}` :
+    status === 'NONE' ? 'no quality gate assigned to this branch' :
+    null;
 
   const result = {
     generatedAt: new Date().toISOString(),
     projectKey,
     status,
     passed: status === 'OK',
-    conditions: conditions.map((c: any) => ({ metric: c.metricKey, status: c.status, actual: c.actualValue, threshold: `${c.comparator} ${c.errorThreshold}` })),
+    blocking: status === 'OK' || status === 'NONE' || !gateError,
+    conditions: conditions.map((c: any) => ({
+      metric: c.metricKey,
+      status: c.status,
+      actual: c.actualValue,
+      threshold: `${c.comparator} ${c.errorThreshold}`,
+    })),
     openIssues,
+    ...(warning ? { warning } : {}),
   };
-  writeFileSync(join(RUNS_DIR, 'sonar-gate.json'), JSON.stringify(result, null, 2));
 
-  const ok = status === 'OK' || status === 'NONE';
-  log(ok ? 'GATE PASSED' : 'GATE FAILED');
-  process.exit(ok ? 0 : 1);
+  try {
+    mkdirSync(RUNS_DIR, { recursive: true });
+    writeFileSync(join(RUNS_DIR, 'sonar-gate.json'), JSON.stringify(result, null, 2));
+  } catch (err) {
+    log(`Could not write sonar-gate.json: ${(err as Error).message}`);
+  }
+
+  if (status === 'OK') {
+    log(`GATE PASSED (open issues: ${openIssues})`);
+    process.exit(0);
+  }
+  if (status === 'NONE') {
+    log(`GATE WARNING: status NONE (no gate assigned, non-blocking; open issues: ${openIssues})`);
+    process.exit(0);
+  }
+  if (gateError && !STRICT) {
+    log(`Gate unavailable (non-strict): ${gateError}`);
+    process.exit(0);
+  }
+  log(`GATE STATUS ${status} (open issues: ${openIssues})`);
+  process.exit(1);
 }
 
-main();
+main().catch((err) => {
+  log(`Sonar gate failed gracefully: ${(err as Error)?.message ?? String(err)}`);
+  process.exit(STRICT ? 1 : 0);
+});

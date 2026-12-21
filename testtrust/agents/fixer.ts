@@ -159,12 +159,17 @@ function verifyTest(testPath: string): boolean {
 
 export async function fixTest(diagnosis: Diagnosis): Promise<FixResult> {
   const state = loadCheckpoint(RUNS_DIR);
+  // Resume safety: if a previous run already fixed this test, keep that result.
   const existingFile = join(FIXES_DIR, `${diagnosis.testId}.json`);
   if (existsSync(existingFile)) {
-    const existing = JSON.parse(readFileSync(existingFile, 'utf8')) as FixResult;
-    if (existing.status === 'fixed') {
-      log(`Fix already applied for ${diagnosis.testPath} (checkpoint). Skipping.`);
-      return existing;
+    try {
+      const existing = JSON.parse(readFileSync(existingFile, 'utf8')) as FixResult;
+      if (existing.status === 'fixed') {
+        log(`Fix already applied for ${diagnosis.testPath} (checkpoint). Skipping.`);
+        return existing;
+      }
+    } catch (err) {
+      log(`Ignoring unreadable prior fix record: ${(err as Error).message}`);
     }
   }
 
@@ -207,6 +212,8 @@ export async function fixTest(diagnosis: Diagnosis): Promise<FixResult> {
 
     if (!verifyTest(diagnosis.testPath)) {
       log(`Verification FAILED on attempt ${attempt}; rolling back`);
+      // Rollback safety: restore the exact pre-edit snapshot for every file the
+      // model touched. Files with no prior snapshot are never overwritten here.
       for (const abs of changedAbs) {
         if (before[abs] !== undefined) writeFileSync(abs, before[abs]);
       }
@@ -291,7 +298,11 @@ export async function fixAllDiagnosed(): Promise<FixResult[]> {
   return results;
 }
 
-fixAllDiagnosed().catch((err) => {
-  log(`Fixer failed: ${(err as Error).message}`);
-  process.exit(1);
-});
+const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
+const argvFile = process.argv[1];
+if (argvFile && (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/'))) {
+  fixAllDiagnosed().catch((err) => {
+    log(`Fixer failed: ${(err as Error).message}`);
+    process.exit(1);
+  });
+}

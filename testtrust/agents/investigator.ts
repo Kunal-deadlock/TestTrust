@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { runAgent } from '@future-agi/omega-core';
 import { loadCheckpoint, saveCheckpoint, createInitialState, recordCrash, recordResume } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -143,7 +142,7 @@ export async function investigateFlakyTests(): Promise<Diagnosis[]> {
   for (const item of queue) {
     log(`Investigating ${item.testPath} (flipRate=${(item.flipRate * 100).toFixed(1)}%)`);
 
-    // Use Omega runAgent to classify using flaky-test-diagnosis skill
+    // Classify the root cause from the test source using rule-based evidence.
     const testSource = readTestFile(item.testPath);
     const diagnosis = classifyCause(item.testPath, testSource);
 
