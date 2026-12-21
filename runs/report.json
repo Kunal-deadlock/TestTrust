@@ -1,5 +1,6 @@
 {
-  "generatedAt": "2026-12-21T14:24:06.900Z",
+  "generatedAt": "2026-12-21T16:32:22.684Z",
+  "headline": "Suite flake rate: 8.0% -> 0.0%",
   "totals": {
     "tests": 4,
     "fixed": 4,
@@ -75,5 +76,13 @@
       },
       "status": "fixed+verified"
     }
-  ]
+  ],
+  "sonar": {
+    "projectKey": "Kunal-deadlock_TestTrust",
+    "status": "NONE",
+    "passed": false,
+    "openIssues": 29,
+    "conditions": [],
+    "generatedAt": "2026-12-21T15:18:18.222Z"
+  }
 }

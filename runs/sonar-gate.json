@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-21T14:24:06.013Z",
-  "projectKey": "testtrust-target-app",
+  "generatedAt": "2026-12-21T15:18:18.222Z",
+  "projectKey": "Kunal-deadlock_TestTrust",
   "status": "NONE",
   "passed": false,
   "conditions": [],
-  "openIssues": 0
+  "openIssues": 29
 }

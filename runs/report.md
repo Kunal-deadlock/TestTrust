@@ -1,6 +1,8 @@
 # TestTrust Flaky Test Report
 
-Generated: 2026-12-21T14:24:06.900Z
+Generated: 2026-12-21T16:32:22.684Z
+
+**Suite flake rate: 8.0% -> 0.0%**
 
 **4/4 tests fixed and verified.**
 
@@ -12,3 +14,9 @@ Generated: 2026-12-21T14:24:06.900Z
 | src/flaky-shared-state.test.ts | shared-state | fixed+verified | 5 | src/flaky-shared-state.test.ts |
 
 _No anti-cheat violations detected._
+
+## SonarQube gate
+
+- Project: `Kunal-deadlock_TestTrust`
+- Quality gate status: `NONE` (no gate assigned to this branch — warning, not a failure)
+- Open issues: 29
