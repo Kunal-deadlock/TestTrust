@@ -6,7 +6,11 @@
 import { describe, it, expect } from 'vitest';
 
 describe('flaky date/time (seeded)', () => {
-  it('asserts current second equals 0 (flaky)', () => {
+  beforeEach(() => {
+    vi.setSystemTime(new Date(2024, 1, 1, 0, 0, 0));
+  });
+
+  it('asserts current second equals 0 (seeded)', () => {
     const second = new Date().getSeconds();
     expect(second).toBe(0);
   });
