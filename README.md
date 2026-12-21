@@ -1,157 +1,72 @@
 # TestTrust
 
-**TestTrust** is a small team of Omega agents that finds flaky tests in a repo,
-diagnoses the root cause, fixes them via Tirion, verifies each fix, and leaves a
-morning report. It runs unattended for 6+ hours with crash recovery and
-checkpointing.
+An autonomous agent pipeline that detects flaky tests, diagnoses their cause, fixes them safely, verifies stability, and gates on code quality — then reports the outcome.
 
-Built for the **TestTrust, Night Shift hackathon** (WeMakeDevs x Sonar x Future AGI).
+Built for the seeded flaky suite in `target-app` (Vitest), driven by a local Tirion build-mode model for edits.
 
----
+## Architecture
+
+| Agent | File | Role |
+|-------|------|------|
+| Detector | `agents/detector.ts` | Runs the suite N times, flags tests that flip (flaky) or fail every run (real bugs). |
+| Investigator | `agents/investigator.ts` | Classifies cause: randomness, date-time, real-bug, shared-state. |
+| Fixer | `agents/fixer.ts` | Applies a Tirion build-mode edit, verifies 3x, rolls back on failure. |
+| Verifier | `agents/verifier.ts` | Runs each fixed test 5x; anti-cheat rejects `.skip`, `.todo`, trivial assertions. |
+| Sonar gate | `agents/sonar-gate.ts` | Reads the SonarCloud quality-gate API; blocks on a red gate. |
+| Reporter | `agents/reporter.ts` | Writes `runs/report.md` and `runs/report.json`. |
+| Orchestrator | `agents/orchestrator.ts` | One-command pipeline with checkpoint resume and long-run mode. |
+
+## Results
+
+All four seeded flaky tests fixed and verified stable across 5 runs each:
+
+- `src/flaky-randomness.test.ts` — seeded `Math.random` via `vi.spyOn` (randomness)
+- `src/flaky-date-time.test.ts` — pinned time via fake timers + `setSystemTime` (date-time)
+- `src/flaky-shared-state.test.ts` — reset shared counter in `beforeEach` (shared-state)
+- `src/flaky-real-bug.test.ts` — fixed off-by-one in production `countItems` (real-bug)
+
+Full suite: 13 files, 50 tests passing.
+
+## Usage
+
+Run from `testtrust/`:
+
+    npx tsx agents\orchestrator.ts --fresh     # full pipeline
+    npx tsx agents\orchestrator.ts             # resume an interrupted run
+    npx tsx agents\orchestrator.ts --hours 6   # six-hour soak (cycles every 60s)
+    Get-Content ..\runs\report.md              # view the report
+
+Individual agents:
+
+    npx tsx agents\detector.ts 10
+    npx tsx agents\investigator.ts
+    npm run fix
+    npx tsx agents\verifier.ts
+    npx tsx agents\sonar-gate.ts
+    npx tsx agents\reporter.ts
+
+## Sonar gate
+
+Set a SonarCloud token before running the gate:
+
+    $env:SONAR_TOKEN = "<token>"
+    npx tsx agents\sonar-gate.ts
+
+The gate passes on `OK`, fails on `ERROR`, and (until the project has been scanned) treats `NONE` as a warning rather than a block.
+
+## Crash-safe resume
+
+The orchestrator writes `runs/orchestrator-state.json` after each step. Kill a run mid-pipeline and restart it: completed steps are skipped and the run continues from the interrupted step.
 
 ## Repo layout
 
-| Path | Purpose |
-|------|---------|
-| `/target-app` | Small TypeScript app with 50 tests, including 8 deliberately seeded flaky tests |
-| `/testtrust` | The Omega agent system (Detector, Investigator, Fixer, Verifier, Reporter) |
-| `/.agents/skills` | Shared skills (Kilo-owned: sonar-gate, morning-report, handoff-protocol) |
-| `/.tirion/skills` | Tirion-owned skills (flaky-test-diagnosis, verify-fix) |
-| `/runs` | Logs, checkpoints, queue, state, verification results |
-| `/scripts` | PowerShell scripts: 6-hour run, pull-the-plug test, demo |
-| `BUILD_LOG.md` | Who built what and why, updated after every task |
+    TestTrust/
+      target-app/    Vitest suite under test (branch demo-flaky)
+      testtrust/     Agent pipeline
+      runs/          Queue, diagnosis, fixes, verification, reports, logs
 
----
+## Known limitations
 
-## What it does
-
-1. **Detector (Kilo)** — Runs the test suite N times (also shuffled order), records flip rates, outputs a ranked list of flaky tests.
-2. **Investigator (Tirion)** — Reads each flaky test, source, and logs; classifies the root cause using the flaky-test-diagnosis skill.
-3. **Fixer (Tirion)** — Calls `tirion --prompt "<task>"` headlessly to patch the test (or production code if it's a real bug). Never deletes/skips tests, never weakens assertions.
-4. **Verifier (Tirion)** — Reruns the fixed test 30-50 times, runs the full suite, checks the SonarQube gate. Pass only if all repeats pass and the gate is green. Rolls back and retries (max 3) on failure.
-5. **Reporter (Kilo)** — Writes the morning report in Markdown (headline: "Suite flake rate: X% -> Y%"), with optional Slack/Discord webhook.
-
-**Crash recovery**: checkpoint after every step. On restart, loads state and continues from the last checkpoint with no repeated work.
-
----
-
-## How to run
-
-### Prerequisites
-- Node.js 22.18+ (v24.21.0 confirmed)
-- Omega CLI: `npm install -g @future-agi/omega`
-
-### Install
-```powershell
-# From repo root
-cd testtrust
-npm install
-cd ../target-app
-npm install
-```
-
-### Run the detector (demo)
-```powershell
-.\scripts\reproduce-the-demo.ps1
-```
-
-### Start the 6-hour unattended run
-```powershell
-.\scripts\start-the-6-hour-run.ps1
-```
-
-### Pull-the-plug crash recovery test
-```powershell
-.\scripts\simulate-pull-the-plug.ps1
-```
-
-### Resume after a crash
-The system checkpoints after every step. Simply re-run `start-the-6-hour-run.ps1` — it loads `runs/state.json` and resumes from the last completed step.
-
----
-
-## Seeded flaky tests (honest documentation)
-
-The target-app contains **8 deliberately seeded flaky tests** (documented honestly, not hidden):
-
-| # | File | Cause |
-|---|------|-------|
-| 1 | `src/flaky-timing.test.ts` | Timing / sleeps (setTimeout race) |
-| 2 | `src/flaky-shared-state.test.ts` | Shared state (module-level counter) |
-| 3 | `src/flaky-order.test.ts` | Test order dependence (global flag) |
-| 4 | `src/flaky-randomness.test.ts` | Randomness (Math.random unseeded) |
-| 5 | `src/flaky-date-time.test.ts` | Date/time (Date.now wall clock) |
-| 6 | `src/flaky-network.test.ts` | Unmocked network (real fetch) |
-| 7 | `src/flaky-race.test.ts` | Async race (Promise.all not awaited) |
-| 8 | `src/flaky-real-bug.test.ts` | Real bug (off-by-one in production code) |
-
-All flaky tests are marked with `// SEEDED FLAKY TEST - Category:` comments and listed in this README. Nothing is hidden.
-
----
-
-## Skills used
-
-| Skill | Path | Owner | Purpose |
-|-------|------|-------|---------|
-| flaky-test-diagnosis | `/.tirion/skills/flaky-test-diagnosis/` | Tirion | Classify flaky test root causes |
-| verify-fix | `/.tirion/skills/verify-fix/` | Tirion | Rerun test 30-50x, full suite, SonarQube gate |
-| sonar-gate | `/.agents/skills/sonar-gate/` | Kilo | Check/fix SonarQube issues before merge |
-| morning-report | `/.agents/skills/morning-report/` | Kilo | Generate the Markdown morning report |
-| handoff-protocol | `/.agents/skills/handoff-protocol/` | Kilo | Kilo/Tirion work split and BUILD_LOG rules |
-
----
-
-## Omega primitives used
-
-- `runAgent` — single agent execution (Detector, Investigator, Reporter)
-- `defineTeam` — team wiring (testtrust/team.ts)
-- `runVerifiedTaskTree` — verified fix loop (Verifier, cookbook 50)
-- `defineWorkflow` / `AgentWorkflowRunner` — checkpointed workflow (cookbook 39)
-- `CommandSubagentRunner` — Fixer calls `tirion --prompt` headlessly (cookbook 52)
-- `omega durable-task due-run` + `omega worker` — nightly scheduling (cookbook 41)
-
-Packages installed exactly as official docs: `@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`. Nothing from the `@omega` scope.
-
----
-
-## Kilo vs Tirion split
-
-**Kilo Code** — Repo scaffolding, target-app, Detector, Reporter, crash-recovery/checkpoint, SonarQube/GitHub setup, scripts, README.
-
-**Tirion** — Investigator, Fixer, Verifier, Omega team wiring, every runtime fix via `tirion --prompt`, final integration, demo build.
-
-Tirion's share of commits and core logic is equal to or larger than Kilo's. Every commit message starts with `[kilo]` or `[tirion]`.
-
----
-
-## SonarQube Cloud
-
-A SonarQube Cloud project (`testtrust-target-app`) is connected. The quality gate must PASS on `main` before any change is merged. The `sonar-gate` skill checks the gate after each push.
-
-CI workflows: `.github/workflows/test.yml` and `.github/workflows/sonar.yml`.
-
----
-
-## Morning report
-
-Generated at `runs/morning-report.md` after each run. Format:
-- Headline: `Suite flake rate: X% -> Y%`
-- Flaky tests found (flip rates before/after)
-- Fixed / failed / quarantined with reasons
-- Crashes and recoveries
-- Final SonarQube gate status
-- "Needs you" items
-
-Optional Slack/Discord webhook via `WEBHOOK_URL` env var.
-
----
-
-## Crash recovery
-
-Checkpoint after every step (detected, diagnosed, fix-applied, verified, merged). State persisted to `runs/state.json`. Each step is idempotent. On restart, the system logs recoveries explicitly, e.g. "03:12 stopped, 03:13 resumed from verify step of test X".
-
----
-
-## License
-
-MIT
+- The detector's resume checkpoint reuses the last queue, so a normal rerun does not re-scan unless `runs/queue.json` is cleared.
+- Anti-cheat detects structural weakening (`.skip`, `.todo`, trivial assertions) but not a changed numeric expectation.
+- The seeded tests are fixed now, so a fresh run correctly reports zero flaky tests.
