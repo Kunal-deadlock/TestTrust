@@ -2,7 +2,6 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { demoSnapshot } from './demo-data.ts';
 import {
   buildTestRows,
   deriveStage,
@@ -83,6 +82,8 @@ describe('deriveStage and rows', () => {
     );
     expect(rows[0]?.cause).toBe('timing');
     expect(rows[0]?.stage).toBe('diagnosed');
+    expect(rows[0]?.failedRuns).toBe(4);
+    expect(rows[0]?.totalRuns).toBe(10);
   });
 
   it('marks failed and quarantined honestly', () => {
@@ -138,7 +139,6 @@ describe('loadSnapshot', () => {
     const snap = loadSnapshot({ runsDir: dir, suiteSize: 50, targetHours: 6, nowMs: Date.parse('2026-12-20T18:00:00.000Z') });
     expect(snap.tests).toEqual([]);
     expect(snap.headline).toBe('Suite flake rate: 0.0% -> 0.0%');
-    expect(snap.demo).toBe(false);
     expect(snap.sonarGate.status).toBe('UNKNOWN');
   });
 
@@ -154,7 +154,7 @@ describe('loadSnapshot', () => {
     expect(snap.parseWarnings.length).toBeGreaterThan(0);
   });
 
-  it('loads a live-shaped run', () => {
+  it('loads a live-shaped run including the real verifier and sonar formats', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tt-live-'));
     mkdirSync(join(dir, 'diagnosis'));
     mkdirSync(join(dir, 'fixes'));
@@ -179,32 +179,47 @@ describe('loadSnapshot', () => {
     writeFileSync(
       join(dir, 'queue.json'),
       JSON.stringify([
-        { testId: 'a', testPath: 'src/a.test.ts', flipRate: 0.5, totalRuns: 10, failedRuns: 5, passedRuns: 5, status: 'detected', detectedAt: '' },
-        { testId: 'b', testPath: 'src/b.test.ts', flipRate: 0.3, totalRuns: 10, failedRuns: 3, passedRuns: 7, status: 'detected', detectedAt: '' },
+        { testId: 'a', testPath: 'src/a.test.ts', flipRate: 0.5, totalRuns: 10, failedRuns: 5, passedRuns: 5, status: 'detected', detectedAt: '2026-12-20T17:01:00.000Z' },
+        { testId: 'b', testPath: 'src/b.test.ts', flipRate: 0.3, totalRuns: 10, failedRuns: 3, passedRuns: 7, status: 'detected', detectedAt: '2026-12-20T17:01:00.000Z' },
       ]),
     );
     writeFileSync(join(dir, 'diagnosis', 'a.json'), JSON.stringify({ testId: 'a', testPath: 'src/a.test.ts', cause: 'timing' }));
     writeFileSync(join(dir, 'fixes', 'a.json'), JSON.stringify({ testId: 'a', testPath: 'src/a.test.ts', status: 'fixed', fixApplied: true, attempts: 1, filesChanged: ['src/a.test.ts'] }));
     writeFileSync(join(dir, 'fixes', 'b.json'), JSON.stringify({ testId: 'b', testPath: 'src/b.test.ts', status: 'failed', fixApplied: false, attempts: 3, reason: 'exhausted' }));
+    // Real verifier output shape.
     writeFileSync(
       join(dir, 'verification', 'a.json'),
       JSON.stringify({
         testId: 'a',
         testPath: 'src/a.test.ts',
-        verdict: 'PASS',
-        attempt: 1,
-        repeats: { total: 40, passed: 40, failed: 0 },
-        fullSuite: { passed: true, failedTests: [] },
-        sonarGate: { status: 'PASSED', conditions: [] },
-        rolledBack: false,
+        cause: 'timing',
+        passed: true,
+        runs: 5,
+        failures: 0,
+        antiCheat: { ok: true, violations: [] },
+        status: 'verified',
+        verifiedAt: '2026-12-20T17:20:00.000Z',
       }),
     );
+    writeFileSync(
+      join(dir, 'sonar-gate.json'),
+      JSON.stringify({
+        generatedAt: '2026-12-20T17:25:00.000Z',
+        projectKey: 'Kunal-deadlock_TestTrust',
+        status: 'NONE',
+        passed: false,
+        conditions: [],
+        openIssues: 29,
+      }),
+    );
+    writeFileSync(join(dir, 'report.md'), '# Report\n\n**Suite flake rate: 4.0% -> 2.0%**\n');
     writeFileSync(join(dir, 'logs', 'step-log.txt'), '[t] detect\n[t] verify\n');
 
     const snap = loadSnapshot({
       runsDir: dir,
       suiteSize: 50,
       targetHours: 6,
+      branch: 'demo-flaky',
       nowMs: Date.parse('2026-12-20T18:00:00.000Z'),
     });
     expect(snap.tests).toHaveLength(2);
@@ -212,19 +227,12 @@ describe('loadSnapshot', () => {
     expect(snap.tests.find((t) => t.testId === 'b')?.stage).toBe('failed');
     expect(snap.needsYou[0]?.testPath).toBe('src/b.test.ts');
     expect(snap.elapsedMs).toBe(3600000);
-    expect(snap.sonarGate.status).toBe('PASSED');
+    expect(snap.headline).toBe('Suite flake rate: 4.0% -> 2.0%');
+    expect(snap.sonarGate.status).toBe('NONE');
+    expect(snap.sonarGate.project).toBe('Kunal-deadlock_TestTrust');
+    expect(snap.sonarGate.openIssues).toBe(29);
+    expect(snap.sonarGate.branch).toBe('demo-flaky');
     expect(snap.stepLog).toHaveLength(2);
-  });
-});
-
-describe('demoSnapshot', () => {
-  it('is labeled demo and includes failures, retries, quarantine, and a crash recovery', () => {
-    const demo = demoSnapshot();
-    expect(demo.demo).toBe(true);
-    expect(demo.headline.startsWith('Suite flake rate:')).toBe(true);
-    expect(demo.tests.some((t) => t.stage === 'failed')).toBe(true);
-    expect(demo.tests.some((t) => t.stage === 'quarantined')).toBe(true);
-    expect(demo.crashLog[0]?.resumedFrom).toMatch(/verify step/);
-    expect(demo.needsYou.length).toBeGreaterThan(0);
+    expect(snap.lastRunAt).toBe('2026-12-20T17:30:00.000Z');
   });
 });

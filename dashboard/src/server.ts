@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-import { snapshotForMode, type LoadOptions } from './snapshot.ts';
+import { liveSnapshot, type LoadOptions } from './snapshot.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const PUBLIC_DIR = join(ROOT, 'public');
@@ -16,6 +16,7 @@ function options(): LoadOptions {
     runsDir: env('RUNS_DIR', DEFAULT_RUNS),
     suiteSize: Number.parseInt(env('SUITE_SIZE', '50'), 10) || 50,
     targetHours: Number.parseInt(env('TARGET_HOURS', '6'), 10) || 6,
+    branch: env('GIT_BRANCH', ''),
   };
 }
 
@@ -82,11 +83,7 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? '/', `http://${host}`);
 
   if (url.pathname === '/api/snapshot' || url.pathname === '/api/live') {
-    json(res, 200, snapshotForMode('live', options()));
-    return;
-  }
-  if (url.pathname === '/api/demo') {
-    json(res, 200, snapshotForMode('demo', options()));
+    json(res, 200, liveSnapshot(options()));
     return;
   }
   if (url.pathname === '/health') {
@@ -100,6 +97,6 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
 const port = Number.parseInt(env('PORT', '8787'), 10);
 createServer(handle).listen(port, () => {
   process.stdout.write(`TestTrust dashboard (read-only) http://127.0.0.1:${port}\n`);
-  process.stdout.write(`Live data: GET /api/snapshot  Demo: GET /api/demo\n`);
+  process.stdout.write(`Live data: GET /api/snapshot\n`);
   process.stdout.write(`Reads RUNS_DIR=${options().runsDir} — never writes.\n`);
 });

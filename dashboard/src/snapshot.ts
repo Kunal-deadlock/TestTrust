@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { demoSnapshot } from './demo-data.ts';
 import {
   buildTestRows,
   flakeRates,
@@ -19,6 +18,7 @@ import type {
   FixResult,
   NeedItem,
   Snapshot,
+  SonarGate,
   VerificationResult,
 } from './types.ts';
 
@@ -26,6 +26,7 @@ export interface LoadOptions {
   runsDir: string;
   suiteSize: number;
   targetHours: number;
+  branch?: string;
   nowMs?: number;
 }
 
@@ -50,14 +51,73 @@ function listJsonFiles(dir: string, warnings: string[]): string[] {
   }
 }
 
+function latestIso(values: Array<string | null | undefined>): string {
+  let best = '';
+  let bestMs = -Infinity;
+  for (const v of values) {
+    if (!v) continue;
+    const ms = Date.parse(v);
+    if (Number.isFinite(ms) && ms > bestMs) {
+      bestMs = ms;
+      best = v;
+    }
+  }
+  return best || new Date(0).toISOString();
+}
+
+function parseSonarGate(raw: string | null, branch: string, warnings: string[]): SonarGate {
+  const fallback: SonarGate = {
+    status: 'UNKNOWN',
+    conditions: [],
+    project: '—',
+    branch: branch || '—',
+    openIssues: null,
+    generatedAt: null,
+  };
+  if (!raw) return fallback;
+  const obj = parseJsonSafe<Record<string, unknown>>(raw);
+  if (!obj) {
+    warnings.push('sonar-gate.json ignored (invalid JSON)');
+    return fallback;
+  }
+  const rawStatus = typeof obj.status === 'string' ? obj.status.toUpperCase() : 'UNKNOWN';
+  // Sonar API uses OK/ERROR/NONE; older verification files used PASSED/FAILED.
+  const status =
+    rawStatus === 'OK' ? 'OK' : rawStatus === 'ERROR' ? 'ERROR' : rawStatus;
+  const conditions = Array.isArray(obj.conditions)
+    ? obj.conditions
+        .map((c) => {
+          if (typeof c === 'string') return c;
+          const rec = c as Record<string, unknown>;
+          if (!rec || typeof rec !== 'object') return null;
+          const metric = typeof rec.metric === 'string' ? rec.metric : 'condition';
+          return `${metric}: actual=${String(rec.actual ?? '?')} (threshold ${String(rec.threshold ?? '?')})`;
+        })
+        .filter((c): c is string => typeof c === 'string' && c.length > 0)
+    : [];
+  return {
+    status,
+    conditions,
+    project: typeof obj.projectKey === 'string' && obj.projectKey ? obj.projectKey : '—',
+    branch: branch || '—',
+    openIssues: typeof obj.openIssues === 'number' ? obj.openIssues : null,
+    generatedAt: typeof obj.generatedAt === 'string' ? obj.generatedAt : null,
+    warning: typeof obj.warning === 'string' ? obj.warning : undefined,
+  };
+}
+
 export function loadSnapshot(options: LoadOptions): Snapshot {
   const warnings: string[] = [];
-  const { runsDir, suiteSize, targetHours } = options;
+  const { runsDir, suiteSize, targetHours, branch = '' } = options;
   const nowMs = options.nowMs ?? Date.now();
 
   const stateRaw = readText(join(runsDir, 'state.json'), warnings, 'state.json');
   const queueRaw = readText(join(runsDir, 'queue.json'), warnings, 'queue.json');
-  const reportRaw = readText(join(runsDir, 'morning-report.md'), warnings, 'morning-report.md');
+  const reportRaw =
+    readText(join(runsDir, 'report.md'), warnings, 'report.md') ??
+    readText(join(runsDir, 'morning-report.md'), warnings, 'morning-report.md');
+  const reportJsonRaw = readText(join(runsDir, 'report.json'), warnings, 'report.json');
+  const sonarRaw = readText(join(runsDir, 'sonar-gate.json'), warnings, 'sonar-gate.json');
   const stepRaw =
     readText(join(runsDir, 'logs', 'step-log.txt'), warnings, 'step-log.txt') ??
     readText(join(runsDir, 'logs', 'detector.log'), warnings, 'detector.log');
@@ -97,18 +157,25 @@ export function loadSnapshot(options: LoadOptions): Snapshot {
     else warnings.push(`verification/${file} ignored (invalid JSON)`);
   }
 
+  const reportJson = reportJsonRaw ? parseJsonSafe<Record<string, any>>(reportJsonRaw) : null;
   const tests = buildTestRows(queue, diagnoses, fixes, verifications, state);
   const flakyBefore = tests.length;
   const stillFlaky = tests.filter((t) => t.stage !== 'verified' && t.stage !== 'merged').length;
   const rates = flakeRates(flakyBefore, stillFlaky, suiteSize);
   const reportHeadline = reportRaw ? parseHeadlineFromReport(reportRaw) : null;
 
-  const lastGate = verifications[verifications.length - 1]?.sonarGate;
+  const sonarGate = parseSonarGate(sonarRaw, branch, warnings);
   const needsYou: NeedItem[] = [];
   for (const fix of fixes.filter((f) => f.status === 'failed')) {
     needsYou.push({
       testPath: fix.testPath,
       message: `fix exhausted ${fix.attempts} attempts, reason: ${fix.reason ?? 'unknown'}`,
+    });
+  }
+  for (const v of verifications.filter((x) => !x.antiCheat.ok)) {
+    needsYou.push({
+      testPath: v.testPath,
+      message: `anti-cheat violation: ${v.antiCheat.violations.join(', ') || v.reason || 'rejected'}`,
     });
   }
   for (const q of state?.quarantinedTests ?? []) {
@@ -118,19 +185,26 @@ export function loadSnapshot(options: LoadOptions): Snapshot {
       message: 'quarantined, requires human decision',
     });
   }
-  if (lastGate && lastGate.status !== 'PASSED') {
+  if (sonarGate.status !== 'UNKNOWN' && sonarGate.status !== 'OK' && sonarGate.status !== 'NONE') {
     needsYou.push({
-      testPath: 'SonarQube',
-      message: `gate ${lastGate.status}; review failing conditions before merge`,
+      testPath: sonarGate.project,
+      message: `quality gate ${sonarGate.status}; review failing conditions before merge`,
     });
   }
 
   const started = state?.startedAt ? Date.parse(state.startedAt) : NaN;
   const elapsedMs = Number.isFinite(started) ? Math.max(0, nowMs - started) : 0;
 
+  const lastRunAt = latestIso([
+    state?.updatedAt,
+    reportJson && typeof reportJson.generatedAt === 'string' ? reportJson.generatedAt : null,
+    sonarGate.generatedAt,
+    ...queue.map((q) => q.detectedAt),
+  ]);
+
   return {
-    demo: false,
     generatedAt: new Date(nowMs).toISOString(),
+    lastRunAt,
     suiteSize,
     targetHours,
     elapsedMs,
@@ -149,12 +223,7 @@ export function loadSnapshot(options: LoadOptions): Snapshot {
       failed: tests.filter((t) => t.stage === 'failed').length,
       quarantined: tests.filter((t) => t.stage === 'quarantined').length,
     },
-    sonarGate: {
-      status: lastGate?.status ?? 'UNKNOWN',
-      conditions: lastGate?.conditions ?? [],
-      project: 'testtrust-target-app',
-      branch: 'main',
-    },
+    sonarGate,
     crashLog: state?.crashLog ?? [],
     needsYou,
     stepLog: stepRaw ? parseStepLog(stepRaw) : [],
@@ -162,7 +231,6 @@ export function loadSnapshot(options: LoadOptions): Snapshot {
   };
 }
 
-export function snapshotForMode(mode: 'live' | 'demo', options: LoadOptions): Snapshot {
-  if (mode === 'demo') return demoSnapshot();
+export function liveSnapshot(options: LoadOptions): Snapshot {
   return loadSnapshot(options);
 }

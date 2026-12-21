@@ -199,7 +199,6 @@ h1,h2,h3,h4,.outfit{ font-family:'Outfit',sans-serif; font-weight:600; letter-sp
   box-shadow:0 1px 0 rgba(255,255,255,0.18);
 }
 .seg .dot{ width:6px; height:6px; border-radius:50%; background:var(--emerald); box-shadow:0 0 10px rgba(16,185,129,0.8); }
-.seg button[data-mode="demo"] .dot{ background:var(--amber); box-shadow:0 0 10px rgba(245,158,11,0.8); }
 .search{
   width:224px; padding:10px 14px; border-radius:12px; color:var(--text); font-family:'Inter',sans-serif;
   font-size:13px; outline:none; transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease);
@@ -249,7 +248,6 @@ section{ scroll-margin-top:20px; }
 .hero-left{ flex:1 1 320px; min-width:0; }
 .kicker{ font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:10px; display:flex; align-items:center; gap:8px; }
 .kicker .chip{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:0.04em; padding:3px 8px; border-radius:7px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:var(--text); }
-.kicker .chip.demo{ border-color:rgba(245,158,11,0.4); color:var(--amber); background:rgba(245,158,11,0.08); }
 .big-row{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
 .big{ font-family:'Outfit',sans-serif; font-weight:600; font-size:48px; letter-spacing:-0.03em; line-height:1; }
 .big-from{ font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--muted); }
@@ -420,6 +418,7 @@ section{ scroll-margin-top:20px; }
 .gate .gdot{ width:9px; height:9px; border-radius:50%; background:currentColor; box-shadow:0 0 12px currentColor; }
 .gate.pass{ background:rgba(16,185,129,0.12); color:var(--emerald); border-color:rgba(16,185,129,0.32); }
 .gate.fail{ background:rgba(244,63,94,0.12); color:var(--rose); border-color:rgba(244,63,94,0.32); }
+.gate.warn{ background:rgba(245,158,11,0.12); color:var(--amber); border-color:rgba(245,158,11,0.32); }
 .gate.unknown{ background:rgba(100,116,139,0.14); color:#CBD5E1; border-color:rgba(148,163,184,0.28); }
 .kv-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:16px; }
 .kv .kv-lbl{ font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin-bottom:5px; }
@@ -563,7 +562,6 @@ section{ scroll-margin-top:20px; }
         <div class="header-right">
           <div class="seg glass-soft" role="group" aria-label="Data source">
             <button type="button" data-mode="live" class="active" aria-pressed="true"><span class="dot"></span>Live</button>
-            <button type="button" data-mode="demo" aria-pressed="false"><span class="dot"></span>Demo</button>
           </div>
           <input type="search" class="search" id="search" placeholder="Search tests, causes, logs…" aria-label="Search">
           <button type="button" class="btn-primary" id="refresh-btn">
@@ -717,6 +715,7 @@ section{ scroll-margin-top:20px; }
           <div class="kv-grid">
             <div class="kv"><div class="kv-lbl">Project</div><div class="kv-val" id="gate-project">—</div></div>
             <div class="kv"><div class="kv-lbl">Branch</div><div class="kv-val" id="gate-branch">—</div></div>
+            <div class="kv"><div class="kv-lbl">Open issues</div><div class="kv-val" id="gate-issues">—</div></div>
           </div>
           <div class="cond-list" id="gate-conditions"></div>
           <div class="gate-note" id="gate-note"></div>
@@ -934,12 +933,11 @@ section{ scroll-margin-top:20px; }
   }
 
   function resetView(){
-    var mode = state.mode;
-    $('header-title').textContent = mode === 'demo' ? 'Demo night overview' : 'Night shift overview';
-    $('header-sub').textContent = 'Loading ' + (mode === 'demo' ? 'demo sample' : 'live run') + ' data…';
+    $('header-title').textContent = 'Night shift overview';
+    $('header-sub').textContent = 'Loading live run data…';
     var chip = $('mode-chip');
-    chip.textContent = mode === 'demo' ? 'DEMO DATA' : 'LIVE';
-    chip.className = 'chip' + (mode === 'demo' ? ' demo' : '');
+    chip.textContent = 'LIVE';
+    chip.className = 'chip';
     $('hero-big').textContent = '—';
     $('hero-before').textContent = '—';
     $('hero-sub').textContent = 'Loading…';
@@ -977,6 +975,7 @@ section{ scroll-margin-top:20px; }
     $('gate-badge-text').textContent = 'Checking';
     $('gate-project').textContent = '—';
     $('gate-branch').textContent = '—';
+    $('gate-issues').textContent = '—';
     $('gate-conditions').innerHTML = '';
     $('gate-note').textContent = '';
     $('needs-list').innerHTML = skelRows(1);
@@ -1020,22 +1019,13 @@ section{ scroll-margin-top:20px; }
 
   function renderHeader(snap){
     var run = snap.state && snap.state.runId ? snap.state.runId : '—';
-    var now = new Date();
-    var dateText = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
-    var runLine = 'Live run ' + run + ' · ' + fmtDur(snap.elapsedMs) + ' of ' + snap.targetHours + 'h';
-    if(snap.demo) runLine = 'Recorded sample night ' + run + ' · not live agent output';
-    $('header-sub').textContent = dateText + ' · ' + runLine;
-    $('header-title').textContent = snap.demo ? 'Demo night overview' : (state.mode === 'live' ? 'Night shift overview' : 'Demo night overview');
+    var runLine = 'Live run ' + run + ' · last run ' + fmtDateTime(snap.lastRunAt);
+    $('header-sub').textContent = runLine;
+    $('header-title').textContent = 'Night shift overview';
 
     var chip = $('mode-chip');
-    chip.textContent = snap.demo ? 'DEMO DATA' : 'LIVE';
-    chip.className = 'chip' + (snap.demo ? ' demo' : '');
-
-    document.querySelectorAll('.seg button').forEach(function(b){
-      var on = b.getAttribute('data-mode') === state.mode;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    chip.textContent = 'LIVE';
+    chip.className = 'chip';
   }
 
   function renderHero(snap){
@@ -1241,6 +1231,7 @@ section{ scroll-margin-top:20px; }
       var fix = t.stage === 'fix-applied' || t.stage === 'verified' || t.stage === 'merged' || t.stage === 'failed' || t.stage === 'quarantined';
       var after = (t.stage === 'verified' || t.stage === 'merged') ? 0 : t.flipRateAfter;
       var sub = esc(prettyCause(t.cause));
+      if(t.totalRuns) sub += ' · flaky ' + t.failedRuns + '/' + t.totalRuns + ' runs';
       if(t.attempts) sub += ' · ' + t.attempts + ' attempt' + (t.attempts === 1 ? '' : 's');
       if(t.reason) sub += ' · <span class="warn">' + esc(t.reason) + '</span>';
       return '<div class="act-row' + (state.animate ? ' fade-up' : '') + '" style="--d:' + (Math.min(i, 12) * 0.05) + 's">' +
@@ -1339,23 +1330,28 @@ section{ scroll-margin-top:20px; }
   }
 
   function renderGate(snap){
-    var g = snap.sonarGate || { status: 'UNKNOWN', conditions: [], project: '—', branch: '—' };
+    var g = snap.sonarGate || { status: 'UNKNOWN', conditions: [], project: '—', branch: '—', openIssues: null };
     var status = String(g.status || 'UNKNOWN').toUpperCase();
-    var cls = status === 'PASSED' ? 'pass' : (status === 'UNKNOWN' ? 'unknown' : 'fail');
-    var label = status === 'PASSED' ? 'Gate passing' : (status === 'UNKNOWN' ? 'No gate result yet' : 'Gate failing');
+    var cls = (status === 'PASSED' || status === 'OK') ? 'pass' :
+      (status === 'UNKNOWN' ? 'unknown' : (status === 'NONE' ? 'warn' : 'fail'));
+    var label = (status === 'PASSED' || status === 'OK') ? 'Gate passing' :
+      (status === 'UNKNOWN' ? 'No gate result yet' : (status === 'NONE' ? 'Gate not assigned' : 'Gate ' + status));
     $('gate-badge').className = 'gate ' + cls;
     $('gate-badge-text').textContent = label;
     $('gate-project').textContent = g.project || '—';
     $('gate-branch').textContent = g.branch || '—';
+    $('gate-issues').textContent = (g.openIssues === null || g.openIssues === undefined) ? '—' : String(g.openIssues);
     var conds = g.conditions || [];
     $('gate-conditions').innerHTML = conds.length
       ? conds.map(function(c){ return '<div class="cond"><span>!</span><span>' + esc(c) + '</span></div>'; }).join('')
       : '';
     $('gate-note').textContent = status === 'UNKNOWN'
-      ? 'No SonarQube result yet. It appears here after the Verifier records a gate check.'
-      : (status === 'PASSED'
-        ? 'All quality gate conditions passed on ' + (g.branch || 'main') + '.'
-        : 'Fix the failing conditions above, then push again before any merge.');
+      ? 'No SonarQube result yet. Run agents/sonar-gate.ts with SONAR_TOKEN set.'
+      : ((status === 'PASSED' || status === 'OK')
+        ? 'All quality gate conditions passed. Open issues: ' + (g.openIssues === null ? 'unknown' : g.openIssues) + '.'
+        : (status === 'NONE'
+          ? 'No quality gate is assigned to this branch. This is a warning, not a failure. Open issues: ' + (g.openIssues === null ? 'unknown' : g.openIssues) + '.'
+          : 'Fix the failing conditions above, then push again before any merge.'));
   }
 
   function renderNeeds(snap){
@@ -1373,7 +1369,7 @@ section{ scroll-margin-top:20px; }
   }
 
   function renderFooter(snap){
-    $('footer-meta').textContent = 'updated ' + fmtTime(snap.generatedAt) + ' · ' + (snap.demo ? 'demo snapshot' : 'live snapshot');
+    $('footer-meta').textContent = 'last run ' + fmtDateTime(snap.lastRunAt) + ' · read ' + fmtTime(snap.generatedAt);
   }
 
   function render(){
@@ -1418,7 +1414,7 @@ section{ scroll-margin-top:20px; }
     }
     updateBusy(true);
 
-    var url = state.mode === 'demo' ? '/api/demo' : '/api/snapshot';
+    var url = '/api/snapshot';
     fetch(url, { cache: 'no-store', signal: controller ? controller.signal : undefined }).then(function(r){
       if(!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -1430,15 +1426,13 @@ section{ scroll-margin-top:20px; }
       state.lastSig = sig;
       state.loading = false;
       state.controller = null;
-      if(snap.demo || state.mode !== 'live'){
-        setBanner('warn', 'Demo mode shows a recorded sample night. Choose Live to read runs/ from disk.');
-      } else if(snap.parseWarnings && snap.parseWarnings.length > 0){
+      if(snap.parseWarnings && snap.parseWarnings.length > 0){
         setBanner('warn', snap.parseWarnings.length + ' parse warning' + (snap.parseWarnings.length === 1 ? '' : 's') + ' on live files (truncated or invalid JSON was ignored): ' + snap.parseWarnings.join(' · '));
       } else {
         setBanner(null, '');
       }
       if(changed){ render(); }
-      else { $('footer-meta').textContent = 'updated ' + fmtTime(snap.generatedAt) + ' · ' + (snap.demo ? 'demo snapshot' : 'live snapshot'); }
+      else { $('footer-meta').textContent = 'last run ' + fmtDateTime(snap.lastRunAt) + ' · read ' + fmtTime(snap.generatedAt); }
       updateBusy(false);
     }).catch(function(err){
       if(seq !== state.requestSeq) return;
@@ -1447,7 +1441,7 @@ section{ scroll-margin-top:20px; }
       state.controller = null;
       state.error = err;
       updateBusy(false);
-      setBanner('err', 'Could not load ' + (state.mode === 'demo' ? 'demo' : 'live') + ' data (' + (err && err.message ? err.message : 'request failed') + '). Check that the dashboard server is running on port 8787, then try again.', true);
+      setBanner('err', 'Could not load live data (' + (err && err.message ? err.message : 'request failed') + '). Check that the dashboard server is running on port 8787, then try again.', true);
       if(!state.snapshot){
         $('header-sub').textContent = 'No data loaded — check the server, then try again.';
       }
@@ -1456,15 +1450,7 @@ section{ scroll-margin-top:20px; }
 
   /* ---------- events ---------- */
 
-  document.querySelectorAll('.seg button').forEach(function(b){
-    b.addEventListener('click', function(){
-      var mode = b.getAttribute('data-mode');
-      if(mode === state.mode) return;
-      state.mode = mode;
-      state.animate = !reduceMotion;
-      load({ clear: true });
-    });
-  });
+
 
   function renderFiltered(){
     var snap = state.snapshot;
