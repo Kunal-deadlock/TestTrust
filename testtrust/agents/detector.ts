@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+﻿import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { runAgent } from '@future-agi/omega-core';
@@ -54,12 +54,12 @@ function stripAnsi(text: string): string {
 function parseVitestOutput(raw: string, repeat: number): TestResult[] {
   const results: TestResult[] = [];
   for (const line of stripAnsi(raw).split(/\r?\n/)) {
-    const match = line.match(/^\s*([✓×])\s+(.+?)\s+>\s+(.+?)(?:\s+\d+(?:\.\d+)?\s*m?s)?\s*$/);
+    const match = line.match(/^\s*([âœ“Ã—])\s+(.+?)\s+>\s+(.+?)(?:\s+\d+(?:\.\d+)?\s*m?s)?\s*$/);
     if (!match) continue;
     results.push({
       testPath: match[2],
       testName: match[3],
-      pass: match[1] === '✓',
+      pass: match[1] === 'âœ“',
       runId: repeat,
     });
   }
@@ -101,7 +101,8 @@ function computeFlipRate(results: TestResult[]): Map<string, QueueItem> {
     const flips = majorityPass ? failed : passed;
     const flipRate = total > 0 ? flips / total : 0;
 
-    if (flipRate > 0) {
+    const alwaysFails = failed === total && total > 0;
+    if (flipRate > 0 || alwaysFails) {
       queue.set(key, {
         testId: key.replace(/[^a-zA-Z0-9]/g, '_'),
         testPath: first.testPath,
@@ -112,6 +113,7 @@ function computeFlipRate(results: TestResult[]): Map<string, QueueItem> {
         runs: testRuns,
         status: 'detected',
         detectedAt: new Date().toISOString(),
+        ...(alwaysFails ? { cause: 'real-bug' } : {}),
       });
     }
   }
@@ -164,7 +166,7 @@ export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<Queue
 
   // Merge with existing queue (idempotent: skip tests already detected with same flip rate)
   const existing = loadExistingQueue();
-  const merged = [...existing];
+  const merged = [...newQueueItems];
   for (const item of newQueueItems) {
     const existingIdx = merged.findIndex((q) => q.testId === item.testId);
     if (existingIdx >= 0) {
