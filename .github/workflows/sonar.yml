@@ -5,23 +5,28 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 jobs:
   sonar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
+          cache: npm
+          cache-dependency-path: target-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
         working-directory: target-app
       - name: Tests with coverage
         run: npx vitest run --coverage --coverage.reporter=lcov --coverage.reportOnFailure=true
         working-directory: target-app
         continue-on-error: true
-      - uses: SonarSource/sonarqube-scan-action@v8
+      - name: Run SonarQube scan
+        uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

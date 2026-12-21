@@ -11,21 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '22.18'
-          cache: 'npm'
-
+          node-version: 22
+          cache: npm
+          cache-dependency-path: target-app/package-lock.json
       - name: Install dependencies
-        working-directory: ./target-app
         run: npm ci
-
+        working-directory: target-app
       - name: Run typecheck
-        working-directory: ./target-app
         run: npm run typecheck
-
+        working-directory: target-app
       - name: Run test suite
-        working-directory: ./target-app
         run: npm test
+        working-directory: target-app
