@@ -1,88 +1,20 @@
 {
-  "generatedAt": "2026-12-21T16:32:22.684Z",
-  "headline": "Suite flake rate: 8.0% -> 0.0%",
+  "generatedAt": "2026-12-21T16:54:42.279Z",
+  "headline": "Suite flake rate: 0.0% -> 0.0%",
   "totals": {
-    "tests": 4,
-    "fixed": 4,
-    "verified": 4,
+    "tests": 0,
+    "fixed": 0,
+    "verified": 0,
     "failed": 0
   },
-  "tests": [
-    {
-      "testId": "src_flaky_date_time_test_ts",
-      "testPath": "src/flaky-date-time.test.ts",
-      "cause": "date-time",
-      "fixed": true,
-      "filesChanged": [
-        "src/flaky-date-time.test.ts"
-      ],
-      "verified": true,
-      "runs": 5,
-      "failures": 0,
-      "antiCheat": {
-        "ok": true,
-        "violations": []
-      },
-      "status": "fixed+verified"
-    },
-    {
-      "testId": "src_flaky_randomness_test_ts",
-      "testPath": "src/flaky-randomness.test.ts",
-      "cause": "randomness",
-      "fixed": true,
-      "filesChanged": [
-        "src/flaky-randomness.test.ts"
-      ],
-      "verified": true,
-      "runs": 5,
-      "failures": 0,
-      "antiCheat": {
-        "ok": true,
-        "violations": []
-      },
-      "status": "fixed+verified"
-    },
-    {
-      "testId": "src_flaky_real_bug_test_ts",
-      "testPath": "src/flaky-real-bug.test.ts",
-      "cause": "real-bug",
-      "fixed": true,
-      "filesChanged": [
-        "src/flaky-real-bug.test.ts"
-      ],
-      "verified": true,
-      "runs": 5,
-      "failures": 0,
-      "antiCheat": {
-        "ok": true,
-        "violations": []
-      },
-      "status": "fixed+verified"
-    },
-    {
-      "testId": "src_flaky_shared_state_test_ts",
-      "testPath": "src/flaky-shared-state.test.ts",
-      "cause": "shared-state",
-      "fixed": true,
-      "filesChanged": [
-        "src/flaky-shared-state.test.ts"
-      ],
-      "verified": true,
-      "runs": 5,
-      "failures": 0,
-      "antiCheat": {
-        "ok": true,
-        "violations": []
-      },
-      "status": "fixed+verified"
-    }
-  ],
+  "tests": [],
   "sonar": {
     "projectKey": "Kunal-deadlock_TestTrust",
     "status": "NONE",
     "passed": false,
     "openIssues": 29,
     "conditions": [],
-    "generatedAt": "2026-12-21T15:18:18.222Z"
+    "warning": "no quality gate assigned to this branch",
+    "generatedAt": "2026-12-21T16:54:41.453Z"
   }
 }

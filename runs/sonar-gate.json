@@ -1,8 +1,10 @@
 {
-  "generatedAt": "2026-12-21T15:18:18.222Z",
+  "generatedAt": "2026-12-21T16:54:41.453Z",
   "projectKey": "Kunal-deadlock_TestTrust",
   "status": "NONE",
   "passed": false,
+  "blocking": true,
   "conditions": [],
-  "openIssues": 29
+  "openIssues": 29,
+  "warning": "no quality gate assigned to this branch"
 }
