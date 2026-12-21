@@ -26,12 +26,12 @@ jobs:
         working-directory: ./target-app
         run: npm ci
 
+      # The scanner reads target-app/sonar-project.properties, so the CI
+      # destination (project key Kunal-deadlock_TestTrust, org kunal-deadlock)
+      # matches the project that agents/sonar-gate.ts queries.
       - name: Run SonarQube scan
         working-directory: ./target-app
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          npx sonarqube-scanner \
-            -Dsonar.projectKey=testtrust-target-app \
-            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+        run: npx sonarqube-scanner
