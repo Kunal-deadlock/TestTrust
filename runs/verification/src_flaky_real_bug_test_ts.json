@@ -1,0 +1,14 @@
+{
+  "testId": "src_flaky_real_bug_test_ts",
+  "testPath": "src/flaky-real-bug.test.ts",
+  "cause": "real-bug",
+  "passed": true,
+  "runs": 5,
+  "failures": 0,
+  "antiCheat": {
+    "ok": true,
+    "violations": []
+  },
+  "status": "verified",
+  "verifiedAt": "2026-12-21T13:57:42.197Z"
+}

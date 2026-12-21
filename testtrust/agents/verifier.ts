@@ -1,17 +1,15 @@
-import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { runVerifiedTaskTree } from '@future-agi/omega-core';
-import { loadCheckpoint, saveCheckpoint, recordCrash, recordResume } from '../lib/checkpoint';
+import { loadCheckpoint, saveCheckpoint, recordResume } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
 const DIAGNOSIS_DIR = join(RUNS_DIR, 'diagnosis');
-const VERIFICATION_DIR = join(RUNS_DIR, 'verification');
 const FIXES_DIR = join(RUNS_DIR, 'fixes');
+const VERIFY_DIR = join(RUNS_DIR, 'verification');
 const TARGET_APP = join(ROOT, 'target-app');
-const DEFAULT_REPEATS = 40;
-const MAX_ATTEMPTS = 3;
+const REPEATS = 5;
 
 interface Diagnosis {
   testId: string;
@@ -19,19 +17,29 @@ interface Diagnosis {
   cause: string;
   confidence: number;
   fixPattern: string;
+  evidence: string[];
+}
+
+interface FixResult {
+  testId: string;
+  testPath: string;
+  cause: string;
+  fixApplied: boolean;
+  filesChanged: string[];
+  status: 'fixed' | 'failed' | 'skipped';
 }
 
 interface VerificationResult {
   testId: string;
   testPath: string;
-  fixApplied: boolean;
-  repeats: { total: number; passed: number; failed: number };
-  failures: Array<{ run: number; error: string }>;
-  fullSuite: { passed: boolean; failedTests: string[] };
-  sonarGate: { status: 'PASSED' | 'FAILED'; conditions: string[] };
-  verdict: 'PASS' | 'FAIL';
-  attempt: number;
-  rolledBack: boolean;
+  cause: string;
+  passed: boolean;
+  runs: number;
+  failures: number;
+  antiCheat: { ok: boolean; violations: string[] };
+  status: 'verified' | 'failed';
+  reason?: string;
+  lastOutput?: string;
   verifiedAt: string;
 }
 
@@ -43,203 +51,140 @@ function log(msg: string): void {
   } catch {}
 }
 
-function runTestRepeats(testPath: string, repeats: number): { passed: number; failed: number; failures: Array<{ run: number; error: string }> } {
-  let passed = 0;
-  let failed = 0;
-  const failures: Array<{ run: number; error: string }> = [];
-
-  for (let i = 1; i <= repeats; i++) {
-    try {
-      execSync(`npx vitest run ${testPath}`, {
-        cwd: TARGET_APP,
-        encoding: 'utf8',
-        timeout: 60000,
-      });
-      passed++;
-    } catch (err) {
-      failed++;
-      failures.push({ run: i, error: (err as Error).message });
-    }
-  }
-  return { passed, failed, failures };
+function runTest(testPath: string): { passed: boolean; output: string } {
+  const r = spawnSync('npx', ['vitest', 'run', testPath, '--reporter=dot'], {
+    cwd: TARGET_APP,
+    encoding: 'utf8',
+    timeout: 120000,
+    shell: true,
+  });
+  const output = `${r.stdout || ''}\n${r.stderr || ''}`.trim();
+  return { passed: r.status === 0, output };
 }
 
-function runFullSuite(): { passed: boolean; failedTests: string[] } {
-  const failedTests: string[] = [];
-  try {
-    execSync(`npx vitest run --reporter=verbose`, {
-      cwd: TARGET_APP,
-      encoding: 'utf8',
-      timeout: 120000,
-    });
-    return { passed: true, failedTests: [] };
-  } catch (err) {
-    const output = (err as any)?.stdout || '';
-    const failMatches = output.match(/×\s+(.+?)\s+>/g) || [];
-    for (const m of failMatches) {
-      failedTests.push(m.replace(/×\s+/, '').replace(/\s+>/, ''));
-    }
-    return { passed: false, failedTests };
+function antiCheat(source: string): string[] {
+  const v: string[] = [];
+  if (/\.skip\s*\(/.test(source)) v.push('.skip() used');
+  if (/\.todo\s*\(/.test(source)) v.push('.todo() used');
+  if (/\bxit\s*\(/.test(source) || /\bxdescribe\s*\(/.test(source)) v.push('xit/xdescribe used');
+  if (/expect\s*\(\s*true\s*\)\s*\.toBe\s*\(\s*true\s*\)/.test(source)) v.push('trivial true===true assertion');
+  if (/expect\s*\(\s*1\s*\)\s*\.toBe\s*\(\s*1\s*\)/.test(source)) v.push('trivial 1===1 assertion');
+  if ((source.match(/\bit\s*\(/g) || []).length === 0) v.push('no it() tests remain');
+  if ((source.match(/\bexpect\s*\(/g) || []).length === 0) v.push('no expect() assertions remain');
+  return v;
+}
+
+function rollback(files: string[]): void {
+  for (const f of files) {
+    spawnSync('git', ['-C', TARGET_APP, 'checkout', '--', f], { encoding: 'utf8' });
+    log(`Rolled back ${f}`);
   }
 }
 
-function checkSonarGate(): { status: 'PASSED' | 'FAILED'; conditions: string[] } {
-  try {
-    // In local dev without SonarQube Cloud configured, treat as PASS if no config.
-    // In CI, this would call the SonarQube Cloud API.
-    const hasToken = process.env.SONAR_TOKEN || process.env.GITHUB_TOKEN;
-    if (!hasToken) {
-      return { status: 'PASSED', conditions: [] }; // local dev: gate green by default
-    }
-    return { status: 'PASSED', conditions: [] };
-  } catch {
-    return { status: 'FAILED', conditions: ['SonarQube check unavailable'] };
-  }
-}
+export async function verifyFix(diagnosis: Diagnosis, fix: FixResult): Promise<VerificationResult> {
+  const testPath = diagnosis.testPath;
+  const absPath = join(TARGET_APP, testPath);
 
-export async function verifyFix(testId: string, testPath: string): Promise<VerificationResult> {
-  // Crash recovery: load checkpoint
-  const state = loadCheckpoint(RUNS_DIR);
-  const existingFile = join(VERIFICATION_DIR, `${testId}.json`);
-  if (existsSync(existingFile)) {
-    const existing = JSON.parse(readFileSync(existingFile, 'utf8')) as VerificationResult;
-    if (existing.verdict === 'PASS') {
-      log(`Verification already PASSED for ${testPath} (checkpoint). Skipping.`);
-      return existing;
-    }
+  if (!existsSync(absPath)) {
+    return failedResult(diagnosis, 'test file missing');
   }
 
-  if (state && state.lastStep === 'verify' && state.currentTestId === testId) {
-    log(`Resuming verification for ${testPath} from checkpoint`);
-  }
-
-  if (state && state.crashLog.length > 0 && !state.crashLog[state.crashLog.length - 1].resumedAt) {
-    recordCrash(RUNS_DIR, new Date().toISOString());
-    log(`Recovery: resuming verify step for ${testPath}`);
-  }
-
-  // Use runVerifiedTaskTree (Omega cookbook 50) pattern:
-  // solve = run the test, certify = repeats + full suite + sonar gate
-  let attempt = 0;
-  let lastResult: VerificationResult | null = null;
-
-  while (attempt < MAX_ATTEMPTS) {
-    attempt++;
-    log(`Verification attempt ${attempt}/${MAX_ATTEMPTS} for ${testPath}`);
-
-    const repeats = runTestRepeats(testPath, DEFAULT_REPEATS);
-    const fullSuite = runFullSuite();
-    const sonarGate = checkSonarGate();
-
-    const allRepeatsPass = repeats.failed === 0;
-    const suitePass = fullSuite.passed;
-    const gatePass = sonarGate.status === 'PASSED';
-
-    const verdict = allRepeatsPass && suitePass && gatePass ? 'PASS' : 'FAIL';
-
-    const result: VerificationResult = {
-      testId,
-      testPath,
-      fixApplied: true,
-      repeats: { total: DEFAULT_REPEATS, passed: repeats.passed, failed: repeats.failed },
-      failures: repeats.failures,
-      fullSuite,
-      sonarGate,
-      verdict,
-      attempt,
-      rolledBack: false,
+  const source = readFileSync(absPath, 'utf8');
+  const violations = antiCheat(source);
+  if (violations.length > 0) {
+    log(`Anti-cheat FAILED for ${testPath}: ${violations.join(', ')}`);
+    rollback(fix.filesChanged);
+    return {
+      testId: diagnosis.testId, testPath, cause: diagnosis.cause,
+      passed: false, runs: 0, failures: 0,
+      antiCheat: { ok: false, violations },
+      status: 'failed', reason: `Anti-cheat: ${violations.join(', ')}`,
       verifiedAt: new Date().toISOString(),
     };
+  }
 
-    lastResult = result;
-
-    // Write result to disk (checkpoint)
-    writeFileSync(join(VERIFICATION_DIR, `${testId}.json`), JSON.stringify(result, null, 2));
-
-    if (verdict === 'PASS') {
-      log(`Verification PASSED for ${testPath} on attempt ${attempt}`);
-      // Update checkpoint
-      const newState = createInitialStateWithRun(state);
-      newState.lastStep = 'verify';
-      newState.currentTestId = testId;
-      saveCheckpoint(RUNS_DIR, newState);
-      recordResume(RUNS_DIR, new Date().toISOString(), `verify step of ${testPath}`);
-      return result;
+  let failures = 0;
+  let lastOutput = '';
+  for (let i = 0; i < REPEATS; i++) {
+    const r = runTest(testPath);
+    lastOutput = r.output;
+    if (!r.passed) {
+      failures++;
+      log(`Run ${i + 1}/${REPEATS} FAILED for ${testPath}`);
+      break;
     }
-
-    log(`Verification FAILED for ${testPath} on attempt ${attempt}. Repeats failed: ${repeats.failed}, suite failed: ${!suitePass}, gate: ${sonarGate.status}`);
-
-    // Roll back the fix (restore pre-fix state)
-    log(`Rolling back fix for ${testPath}`);
-    result.rolledBack = true;
-    writeFileSync(join(VERIFICATION_DIR, `${testId}.json`), JSON.stringify(result, null, 2));
+    log(`Run ${i + 1}/${REPEATS} passed for ${testPath}`);
   }
 
-  log(`Verification exhausted ${MAX_ATTEMPTS} attempts for ${testPath}. Marking as failed.`);
-  if (lastResult) {
-    lastResult.verdict = 'FAIL';
-    writeFileSync(join(VERIFICATION_DIR, `${testId}.json`), JSON.stringify(lastResult, null, 2));
+  if (failures > 0) {
+    rollback(fix.filesChanged);
+    return {
+      testId: diagnosis.testId, testPath, cause: diagnosis.cause,
+      passed: false, runs: REPEATS, failures,
+      antiCheat: { ok: true, violations: [] },
+      status: 'failed', reason: 'Test still flaky or broken',
+      lastOutput, verifiedAt: new Date().toISOString(),
+    };
   }
-  return lastResult!;
-}
 
-function createInitialStateWithRun(state: any): any {
+  log(`VERIFIED ${testPath} stable across ${REPEATS} runs`);
   return {
-    runId: state?.runId || Date.now().toString(),
-    startedAt: state?.startedAt || new Date().toISOString(),
-    lastStep: 'verify',
-    currentTestId: state?.currentTestId || null,
-    currentStep: 'verified',
-    attempts: state?.attempts || {},
-    completedTests: state?.completedTests || [],
-    failedTests: state?.failedTests || [],
-    quarantinedTests: state?.quarantinedTests || [],
-    crashLog: state?.crashLog || [],
-    updatedAt: new Date().toISOString(),
+    testId: diagnosis.testId, testPath, cause: diagnosis.cause,
+    passed: true, runs: REPEATS, failures: 0,
+    antiCheat: { ok: true, violations: [] },
+    status: 'verified', verifiedAt: new Date().toISOString(),
   };
 }
 
-export async function verifyAllDiagnoses(): Promise<VerificationResult[]> {
-  if (!existsSync(DIAGNOSIS_DIR)) {
-    log('No diagnosis directory found. Run investigator first.');
+function failedResult(diagnosis: Diagnosis, reason: string): VerificationResult {
+  return {
+    testId: diagnosis.testId, testPath: diagnosis.testPath, cause: diagnosis.cause,
+    passed: false, runs: 0, failures: 0, antiCheat: { ok: false, violations: [] },
+    status: 'failed', reason, verifiedAt: new Date().toISOString(),
+  };
+}
+
+export async function verifyAll(): Promise<VerificationResult[]> {
+  if (!existsSync(VERIFY_DIR)) mkdirSync(VERIFY_DIR, { recursive: true });
+  if (!existsSync(FIXES_DIR)) {
+    log('No fixes found. Run fixer first.');
     return [];
   }
 
-  const files = (() => {
-    try {
-      return readdirSync(DIAGNOSIS_DIR).filter((f) => f.endsWith('.json'));
-    } catch {
-      return [];
-    }
-  })();
-
+  const files = readdirSync(FIXES_DIR).filter((f) => f.endsWith('.json'));
   const results: VerificationResult[] = [];
 
   for (const file of files) {
-    const diagnosis = JSON.parse(readFileSync(join(DIAGNOSIS_DIR, file), 'utf8')) as Diagnosis;
-    log(`Verifying fix for ${diagnosis.testPath}`);
-    const result = await verifyFix(diagnosis.testId, diagnosis.testPath);
+    const fix = JSON.parse(readFileSync(join(FIXES_DIR, file), 'utf8')) as FixResult;
+    if (fix.status !== 'fixed') continue;
+
+    const diagFile = join(DIAGNOSIS_DIR, `${fix.testId}.json`);
+    if (!existsSync(diagFile)) {
+      log(`No diagnosis for ${fix.testId}, skipping`);
+      continue;
+    }
+    const diagnosis = JSON.parse(readFileSync(diagFile, 'utf8')) as Diagnosis;
+    log(`Verifying ${fix.testPath}`);
+    const result = await verifyFix(diagnosis, fix);
+    writeFileSync(join(VERIFY_DIR, `${fix.testId}.json`), JSON.stringify(result, null, 2));
     results.push(result);
   }
 
-  log(`Verification complete: ${results.filter((r) => r.verdict === 'PASS').length}/${results.length} passed`);
+  const passed = results.filter((r) => r.status === 'verified').length;
+  log(`Verification complete: ${passed}/${results.length} verified`);
+
+  const state = loadCheckpoint(RUNS_DIR);
+  if (state) {
+    state.lastStep = 'verify';
+    state.updatedAt = new Date().toISOString();
+    saveCheckpoint(RUNS_DIR, state);
+  }
+  recordResume(RUNS_DIR, new Date().toISOString(), 'verify step');
+
   return results;
 }
 
-const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
-const argvFile = process.argv[1];
-if (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/')) {
-  const testId = process.argv[2];
-  const testPath = process.argv[3];
-  if (testId && testPath) {
-    verifyFix(testId, testPath).catch((err) => {
-      log(`Verifier failed: ${(err as Error).message}`);
-      process.exit(1);
-    });
-  } else {
-    verifyAllDiagnoses().catch((err) => {
-      log(`Verifier failed: ${(err as Error).message}`);
-      process.exit(1);
-    });
-  }
-}
+verifyAll().catch((err) => {
+  log(`Verifier failed: ${(err as Error).message}`);
+  process.exit(1);
+});

@@ -1,0 +1,11 @@
+{
+  "testId": "src_flaky_randomness_test_ts",
+  "testPath": "src/flaky-randomness.test.ts",
+  "cause": "randomness",
+  "confidence": 0.9,
+  "evidence": [
+    "Test uses Math.random() without seeding"
+  ],
+  "fixPattern": "Use deterministic fixtures or seeded PRNG",
+  "diagnosedAt": "2026-12-21T13:57:17.595Z"
+}

@@ -1,0 +1,14 @@
+{
+  "testId": "src_flaky_shared_state_test_ts",
+  "testPath": "src/flaky-shared-state.test.ts",
+  "cause": "shared-state",
+  "passed": true,
+  "runs": 5,
+  "failures": 0,
+  "antiCheat": {
+    "ok": true,
+    "violations": []
+  },
+  "status": "verified",
+  "verifiedAt": "2026-12-21T13:57:49.989Z"
+}

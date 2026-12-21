@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-21T13:57:51.514Z",
+  "totals": {
+    "tests": 4,
+    "fixed": 4,
+    "verified": 4,
+    "failed": 0
+  },
+  "tests": [
+    {
+      "testId": "src_flaky_date_time_test_ts",
+      "testPath": "src/flaky-date-time.test.ts",
+      "cause": "date-time",
+      "fixed": true,
+      "filesChanged": [
+        "src/flaky-date-time.test.ts"
+      ],
+      "verified": true,
+      "runs": 5,
+      "failures": 0,
+      "antiCheat": {
+        "ok": true,
+        "violations": []
+      },
+      "status": "fixed+verified"
+    },
+    {
+      "testId": "src_flaky_randomness_test_ts",
+      "testPath": "src/flaky-randomness.test.ts",
+      "cause": "randomness",
+      "fixed": true,
+      "filesChanged": [
+        "src/flaky-randomness.test.ts"
+      ],
+      "verified": true,
+      "runs": 5,
+      "failures": 0,
+      "antiCheat": {
+        "ok": true,
+        "violations": []
+      },
+      "status": "fixed+verified"
+    },
+    {
+      "testId": "src_flaky_real_bug_test_ts",
+      "testPath": "src/flaky-real-bug.test.ts",
+      "cause": "real-bug",
+      "fixed": true,
+      "filesChanged": [
+        "src/flaky-real-bug.test.ts"
+      ],
+      "verified": true,
+      "runs": 5,
+      "failures": 0,
+      "antiCheat": {
+        "ok": true,
+        "violations": []
+      },
+      "status": "fixed+verified"
+    },
+    {
+      "testId": "src_flaky_shared_state_test_ts",
+      "testPath": "src/flaky-shared-state.test.ts",
+      "cause": "shared-state",
+      "fixed": true,
+      "filesChanged": [
+        "src/flaky-shared-state.test.ts"
+      ],
+      "verified": true,
+      "runs": 5,
+      "failures": 0,
+      "antiCheat": {
+        "ok": true,
+        "violations": []
+      },
+      "status": "fixed+verified"
+    }
+  ]
+}
