@@ -21,3 +21,4 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log.tmp
+runs_backup/
