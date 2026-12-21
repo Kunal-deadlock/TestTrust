@@ -1,12 +1,13 @@
 {
-  "runId": "run-1797861414745",
-  "startedAt": "2026-12-21T13:56:54.745Z",
+  "runId": "run-1797862990457",
+  "startedAt": "2026-12-21T14:23:10.457Z",
   "steps": {
     "detector": "done",
     "investigator": "done",
     "fixer": "done",
     "verifier": "done",
+    "sonar-gate": "done",
     "reporter": "done"
   },
-  "completedAt": "2026-12-21T13:57:51.561Z"
+  "completedAt": "2026-12-21T14:24:06.955Z"
 }

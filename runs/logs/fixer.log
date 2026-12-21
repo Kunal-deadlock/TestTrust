@@ -101,3 +101,48 @@
 [2026-12-21T13:57:18.536Z] Fixing src/flaky-shared-state.test.ts
 [2026-12-21T13:57:18.536Z] Fix already applied for src/flaky-shared-state.test.ts (checkpoint). Skipping.
 [2026-12-21T13:57:18.537Z] Fixing complete: 4/4 fixed
+[2026-12-21T14:15:36.109Z] Fixing src/flaky-date-time.test.ts
+[2026-12-21T14:15:36.112Z] Fix already applied for src/flaky-date-time.test.ts (checkpoint). Skipping.
+[2026-12-21T14:15:36.112Z] Fixing src/flaky-randomness.test.ts
+[2026-12-21T14:15:36.113Z] Fix already applied for src/flaky-randomness.test.ts (checkpoint). Skipping.
+[2026-12-21T14:15:36.113Z] Fixing src/flaky-real-bug.test.ts
+[2026-12-21T14:15:36.113Z] Fix already applied for src/flaky-real-bug.test.ts (checkpoint). Skipping.
+[2026-12-21T14:15:36.114Z] Fixing src/flaky-shared-state.test.ts
+[2026-12-21T14:15:36.115Z] Fix already applied for src/flaky-shared-state.test.ts (checkpoint). Skipping.
+[2026-12-21T14:15:36.115Z] Fixing complete: 4/4 fixed
+[2026-12-21T14:17:36.443Z] Fixing src/flaky-date-time.test.ts
+[2026-12-21T14:17:36.446Z] Fix already applied for src/flaky-date-time.test.ts (checkpoint). Skipping.
+[2026-12-21T14:17:36.447Z] Fixing src/flaky-randomness.test.ts
+[2026-12-21T14:17:36.447Z] Fix already applied for src/flaky-randomness.test.ts (checkpoint). Skipping.
+[2026-12-21T14:17:36.449Z] Fixing src/flaky-real-bug.test.ts
+[2026-12-21T14:17:36.452Z] Fix already applied for src/flaky-real-bug.test.ts (checkpoint). Skipping.
+[2026-12-21T14:17:36.454Z] Fixing src/flaky-shared-state.test.ts
+[2026-12-21T14:17:36.456Z] Fix already applied for src/flaky-shared-state.test.ts (checkpoint). Skipping.
+[2026-12-21T14:17:36.457Z] Fixing complete: 4/4 fixed
+[2026-12-21T14:19:37.307Z] Fixing src/flaky-date-time.test.ts
+[2026-12-21T14:19:37.310Z] Fix already applied for src/flaky-date-time.test.ts (checkpoint). Skipping.
+[2026-12-21T14:19:37.311Z] Fixing src/flaky-randomness.test.ts
+[2026-12-21T14:19:37.313Z] Fix already applied for src/flaky-randomness.test.ts (checkpoint). Skipping.
+[2026-12-21T14:19:37.315Z] Fixing src/flaky-real-bug.test.ts
+[2026-12-21T14:19:37.316Z] Fix already applied for src/flaky-real-bug.test.ts (checkpoint). Skipping.
+[2026-12-21T14:19:37.317Z] Fixing src/flaky-shared-state.test.ts
+[2026-12-21T14:19:37.318Z] Fix already applied for src/flaky-shared-state.test.ts (checkpoint). Skipping.
+[2026-12-21T14:19:37.319Z] Fixing complete: 4/4 fixed
+[2026-12-21T14:21:35.149Z] Fixing src/flaky-date-time.test.ts
+[2026-12-21T14:21:35.152Z] Fix already applied for src/flaky-date-time.test.ts (checkpoint). Skipping.
+[2026-12-21T14:21:35.153Z] Fixing src/flaky-randomness.test.ts
+[2026-12-21T14:21:35.156Z] Fix already applied for src/flaky-randomness.test.ts (checkpoint). Skipping.
+[2026-12-21T14:21:35.159Z] Fixing src/flaky-real-bug.test.ts
+[2026-12-21T14:21:35.163Z] Fix already applied for src/flaky-real-bug.test.ts (checkpoint). Skipping.
+[2026-12-21T14:21:35.166Z] Fixing src/flaky-shared-state.test.ts
+[2026-12-21T14:21:35.168Z] Fix already applied for src/flaky-shared-state.test.ts (checkpoint). Skipping.
+[2026-12-21T14:21:35.172Z] Fixing complete: 4/4 fixed
+[2026-12-21T14:23:33.091Z] Fixing src/flaky-date-time.test.ts
+[2026-12-21T14:23:33.093Z] Fix already applied for src/flaky-date-time.test.ts (checkpoint). Skipping.
+[2026-12-21T14:23:33.094Z] Fixing src/flaky-randomness.test.ts
+[2026-12-21T14:23:33.095Z] Fix already applied for src/flaky-randomness.test.ts (checkpoint). Skipping.
+[2026-12-21T14:23:33.096Z] Fixing src/flaky-real-bug.test.ts
+[2026-12-21T14:23:33.097Z] Fix already applied for src/flaky-real-bug.test.ts (checkpoint). Skipping.
+[2026-12-21T14:23:33.098Z] Fixing src/flaky-shared-state.test.ts
+[2026-12-21T14:23:33.099Z] Fix already applied for src/flaky-shared-state.test.ts (checkpoint). Skipping.
+[2026-12-21T14:23:33.101Z] Fixing complete: 4/4 fixed
