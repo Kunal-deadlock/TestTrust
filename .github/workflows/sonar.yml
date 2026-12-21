@@ -27,6 +27,6 @@ jobs:
         working-directory: target-app
         continue-on-error: true
       - name: Run SonarQube scan
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
