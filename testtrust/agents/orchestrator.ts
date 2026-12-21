@@ -18,6 +18,7 @@ const STEPS: { name: string; script: string }[] = [
   { name: 'investigator', script: 'agents/investigator.ts' },
   { name: 'fixer', script: 'agents/fixer.ts' },
   { name: 'verifier', script: 'agents/verifier.ts' },
+  { name: 'sonar-gate', script: 'agents/sonar-gate.ts' },
   { name: 'reporter', script: 'agents/reporter.ts' },
 ];
 
