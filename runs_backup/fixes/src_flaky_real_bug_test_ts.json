@@ -1,0 +1,14 @@
+{
+  "testId": "src_flaky_real_bug_test_ts",
+  "testPath": "src/flaky-real-bug.test.ts",
+  "cause": "real-bug",
+  "fixApplied": true,
+  "filesChanged": [
+    "src/flaky-real-bug.test.ts"
+  ],
+  "attempts": 1,
+  "tirionPrompt": "You are the Fixer agent in the TestTrust flaky-test hunting team. You run unattended in build mode with file-editing tools.\n\nTASK: Make the flaky test at src/flaky-real-bug.test.ts deterministic by EDITING THE FILE DIRECTLY.\n\nDIAGNOSIS:\n- Cause: real-bug\n- Evidence: countItems returns items.length - 1 instead of items.length; fails on every run\n- Fix pattern: Fix off-by-one in countItems production code\n\nCURRENT TEST FILE (target-app/src/flaky-real-bug.test.ts):\n```typescript\n// SEEDED FLAKY TEST - Category: real bug (deterministic, appears flaky)\r\n// An off-by-one bug in a helper: the function returns n-1 instead of n. This\r\n// fails deterministically but may appear flaky if surrounding timing masks it.\r\n// The fix belongs in production code, not the test. See README.\r\n// Honest seeding: see README for the full list of seeded flakes.\r\nimport { describe, it, expect } from 'vitest';\r\n\r\n// Buggy production helper: returns n-1 instead of n\r\nfunction countItems(items: unknown[]): number {\r\n  return items.length - 1; // BUG: off by one\r\n}\r\n\r\ndescribe('flaky real bug (seeded)', () => {\r\n  it('expects countItems to return the actual length (fails - real bug)', () => {\r\n    const items = ['a', 'b', 'c'];\r\n    expect(countItems(items)).toBe(3);\r\n  });\r\n\r\n  it('control: array length works correctly', () => {\r\n    expect(['a', 'b', 'c'].length).toBe(3);\r\n  });\r\n});\r\n\n```\n\n\nHOW TO FIX EACH CAUSE:\n- randomness: add `import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';` and a `beforeEach(() => { vi.spyOn(Math, 'random').mockReturnValue(0.75); });` plus `afterEach(() => { vi.restoreAllMocks(); });`. Keep the existing `expect(Math.random()).toBeGreaterThan(0.5)` assertion unchanged.\n- time: use `vi.useFakeTimers()` and `vi.setSystemTime(new Date('2024-01-01'))` in beforeEach, `vi.useRealTimers()` in afterEach.\n- shared state: reset the shared variable in a `beforeEach`.\n- real bug: fix the production source file, not the test.\n\nHARD RULES:\n- Keep the original tests. Do NOT duplicate describe/it blocks.\n- Do NOT weaken or change assertions. Do NOT delete or skip tests.\n- Make the smallest correct change. The file must remain valid TypeScript that imports everything it uses.\n- Do NOT ask questions. Edit the file now, then reply with one line: DONE\n",
+  "tirionOutput": "DONE",
+  "status": "fixed",
+  "fixedAt": "2026-12-21T13:34:22.182Z"
+}

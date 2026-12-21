@@ -1,0 +1,38 @@
+[2026-12-21T11:58:40.703Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T11:58:40.707Z]   Cause: randomness (confidence=90%)
+[2026-12-21T11:58:40.729Z] Investigation complete: 1 tests diagnosed
+[2026-12-21T13:29:17.209Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T13:29:17.212Z]   Cause: randomness (confidence=90%)
+[2026-12-21T13:29:17.213Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
+[2026-12-21T13:29:17.214Z]   Cause: date-time (confidence=85%)
+[2026-12-21T13:29:17.240Z] Investigation complete: 2 tests diagnosed
+[2026-12-21T13:57:17.591Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T13:57:17.595Z]   Cause: randomness (confidence=90%)
+[2026-12-21T13:57:17.596Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
+[2026-12-21T13:57:17.597Z]   Cause: date-time (confidence=85%)
+[2026-12-21T13:57:17.618Z] Investigation complete: 2 tests diagnosed
+[2026-12-21T14:15:34.816Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T14:15:34.822Z]   Cause: randomness (confidence=90%)
+[2026-12-21T14:15:34.822Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
+[2026-12-21T14:15:34.823Z]   Cause: date-time (confidence=85%)
+[2026-12-21T14:15:34.842Z] Investigation complete: 2 tests diagnosed
+[2026-12-21T14:17:35.483Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T14:17:35.485Z]   Cause: randomness (confidence=90%)
+[2026-12-21T14:17:35.486Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
+[2026-12-21T14:17:35.487Z]   Cause: date-time (confidence=85%)
+[2026-12-21T14:17:35.513Z] Investigation complete: 2 tests diagnosed
+[2026-12-21T14:19:36.490Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T14:19:36.492Z]   Cause: randomness (confidence=90%)
+[2026-12-21T14:19:36.493Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
+[2026-12-21T14:19:36.493Z]   Cause: date-time (confidence=85%)
+[2026-12-21T14:19:36.507Z] Investigation complete: 2 tests diagnosed
+[2026-12-21T14:21:34.268Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T14:21:34.273Z]   Cause: randomness (confidence=90%)
+[2026-12-21T14:21:34.274Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
+[2026-12-21T14:21:34.275Z]   Cause: date-time (confidence=85%)
+[2026-12-21T14:21:34.292Z] Investigation complete: 2 tests diagnosed
+[2026-12-21T14:23:32.237Z] Investigating src/flaky-randomness.test.ts (flipRate=50.0%)
+[2026-12-21T14:23:32.240Z]   Cause: randomness (confidence=90%)
+[2026-12-21T14:23:32.241Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
+[2026-12-21T14:23:32.243Z]   Cause: date-time (confidence=85%)
+[2026-12-21T14:23:32.264Z] Investigation complete: 2 tests diagnosed

@@ -1,0 +1,237 @@
+[2026-12-20T17:54:43.209Z] Starting detection run 1797789283209 with 5 repeats
+[2026-12-20T17:54:43.211Z] Running suite iteration 1/5
+[2026-12-20T17:54:45.114Z] Test suite run 1 exited with code: 1
+[2026-12-20T17:54:45.115Z] Iteration 1: 0 test results recorded
+[2026-12-20T17:54:45.115Z] Running suite iteration 2/5
+[2026-12-20T17:54:47.575Z] Test suite run 2 exited with code: 1
+[2026-12-20T17:54:47.576Z] Iteration 2: 0 test results recorded
+[2026-12-20T17:54:47.576Z] Running suite iteration 3/5
+[2026-12-20T17:54:50.072Z] Test suite run 3 exited with code: 1
+[2026-12-20T17:54:50.073Z] Iteration 3: 0 test results recorded
+[2026-12-20T17:54:50.073Z] Running suite iteration 4/5
+[2026-12-20T17:54:52.139Z] Test suite run 4 exited with code: 1
+[2026-12-20T17:54:52.140Z] Iteration 4: 0 test results recorded
+[2026-12-20T17:54:52.140Z] Running suite iteration 5/5
+[2026-12-20T17:54:55.011Z] Test suite run 5 exited with code: 1
+[2026-12-20T17:54:55.012Z] Iteration 5: 0 test results recorded
+[2026-12-20T17:54:55.013Z] Running suite with shuffled order
+[2026-12-20T17:54:56.508Z] Shuffled run completed with failures (expected for flaky tests)
+[2026-12-20T17:54:58.850Z] Test suite run 6 exited with code: 1
+[2026-12-20T17:55:01.382Z] Test suite run 7 exited with code: 1
+[2026-12-20T17:55:03.501Z] Test suite run 8 exited with code: 1
+[2026-12-20T17:55:05.685Z] Test suite run 9 exited with code: 1
+[2026-12-20T17:55:08.029Z] Test suite run 10 exited with code: 1
+[2026-12-20T17:55:08.038Z] Detection complete: 0 flaky tests detected
+[2026-12-20T17:56:41.349Z] Starting detection run 1797789401349 with 3 repeats
+[2026-12-20T17:56:41.352Z] Resuming from checkpoint: detection already completed for run 1797789283209
+[2026-12-21T11:29:35.321Z] Starting detection run 1797852575321 with 10 repeats
+[2026-12-21T11:29:35.340Z] Running suite iteration 1/10
+[2026-12-21T11:29:37.223Z] Test suite run 1 exited with code: 1
+[2026-12-21T11:29:37.224Z] Iteration 1: 50 test results recorded
+[2026-12-21T11:29:37.224Z] Running suite iteration 2/10
+[2026-12-21T11:29:39.503Z] Test suite run 2 exited with code: 1
+[2026-12-21T11:29:39.504Z] Iteration 2: 50 test results recorded
+[2026-12-21T11:29:39.504Z] Running suite iteration 3/10
+[2026-12-21T11:29:41.792Z] Test suite run 3 exited with code: 1
+[2026-12-21T11:29:41.793Z] Iteration 3: 50 test results recorded
+[2026-12-21T11:29:41.793Z] Running suite iteration 4/10
+[2026-12-21T11:29:44.141Z] Test suite run 4 exited with code: 1
+[2026-12-21T11:29:44.142Z] Iteration 4: 50 test results recorded
+[2026-12-21T11:29:44.142Z] Running suite iteration 5/10
+[2026-12-21T11:29:46.443Z] Test suite run 5 exited with code: 1
+[2026-12-21T11:29:46.444Z] Iteration 5: 50 test results recorded
+[2026-12-21T11:29:46.444Z] Running suite iteration 6/10
+[2026-12-21T11:29:49.300Z] Test suite run 6 exited with code: 1
+[2026-12-21T11:29:49.303Z] Iteration 6: 50 test results recorded
+[2026-12-21T11:29:49.303Z] Running suite iteration 7/10
+[2026-12-21T11:29:52.154Z] Test suite run 7 exited with code: 1
+[2026-12-21T11:29:52.154Z] Iteration 7: 50 test results recorded
+[2026-12-21T11:29:52.155Z] Running suite iteration 8/10
+[2026-12-21T11:29:54.866Z] Test suite run 8 exited with code: 1
+[2026-12-21T11:29:54.867Z] Iteration 8: 50 test results recorded
+[2026-12-21T11:29:54.867Z] Running suite iteration 9/10
+[2026-12-21T11:29:57.295Z] Test suite run 9 exited with code: 1
+[2026-12-21T11:29:57.295Z] Iteration 9: 50 test results recorded
+[2026-12-21T11:29:57.295Z] Running suite iteration 10/10
+[2026-12-21T11:29:59.332Z] Test suite run 10 exited with code: 1
+[2026-12-21T11:29:59.332Z] Iteration 10: 50 test results recorded
+[2026-12-21T11:29:59.342Z] Detection complete: 1 flaky tests detected
+[2026-12-21T11:29:59.343Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T13:28:52.177Z] Starting detection run 1797859732177 with 10 repeats
+[2026-12-21T13:28:52.179Z] Running suite iteration 1/10
+[2026-12-21T13:28:54.323Z] Test suite run 1 exited with code: 1
+[2026-12-21T13:28:54.324Z] Iteration 1: 50 test results recorded
+[2026-12-21T13:28:54.325Z] Running suite iteration 2/10
+[2026-12-21T13:28:56.684Z] Test suite run 2 exited with code: 1
+[2026-12-21T13:28:56.686Z] Iteration 2: 50 test results recorded
+[2026-12-21T13:28:56.687Z] Running suite iteration 3/10
+[2026-12-21T13:28:58.724Z] Test suite run 3 exited with code: 1
+[2026-12-21T13:28:58.724Z] Iteration 3: 50 test results recorded
+[2026-12-21T13:28:58.725Z] Running suite iteration 4/10
+[2026-12-21T13:29:00.918Z] Test suite run 4 exited with code: 1
+[2026-12-21T13:29:00.919Z] Iteration 4: 50 test results recorded
+[2026-12-21T13:29:00.920Z] Running suite iteration 5/10
+[2026-12-21T13:29:03.370Z] Test suite run 5 exited with code: 1
+[2026-12-21T13:29:03.371Z] Iteration 5: 50 test results recorded
+[2026-12-21T13:29:03.371Z] Running suite iteration 6/10
+[2026-12-21T13:29:05.571Z] Test suite run 6 exited with code: 1
+[2026-12-21T13:29:05.571Z] Iteration 6: 50 test results recorded
+[2026-12-21T13:29:05.571Z] Running suite iteration 7/10
+[2026-12-21T13:29:08.320Z] Test suite run 7 exited with code: 1
+[2026-12-21T13:29:08.320Z] Iteration 7: 50 test results recorded
+[2026-12-21T13:29:08.320Z] Running suite iteration 8/10
+[2026-12-21T13:29:11.083Z] Test suite run 8 exited with code: 1
+[2026-12-21T13:29:11.084Z] Iteration 8: 50 test results recorded
+[2026-12-21T13:29:11.084Z] Running suite iteration 9/10
+[2026-12-21T13:29:13.745Z] Test suite run 9 exited with code: 1
+[2026-12-21T13:29:13.746Z] Iteration 9: 50 test results recorded
+[2026-12-21T13:29:13.746Z] Running suite iteration 10/10
+[2026-12-21T13:29:15.996Z] Test suite run 10 exited with code: 1
+[2026-12-21T13:29:15.996Z] Iteration 10: 50 test results recorded
+[2026-12-21T13:29:16.005Z] Detection complete: 2 flaky tests detected
+[2026-12-21T13:29:16.005Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T13:29:16.006Z]   src/flaky-date-time.test.ts flipRate=10.0%
+[2026-12-21T13:56:55.674Z] Starting detection run 1797861415674 with 10 repeats
+[2026-12-21T13:56:55.679Z] Running suite iteration 1/10
+[2026-12-21T13:56:57.728Z] Iteration 1: 50 test results recorded
+[2026-12-21T13:56:57.729Z] Running suite iteration 2/10
+[2026-12-21T13:56:59.691Z] Iteration 2: 50 test results recorded
+[2026-12-21T13:56:59.691Z] Running suite iteration 3/10
+[2026-12-21T13:57:02.042Z] Iteration 3: 50 test results recorded
+[2026-12-21T13:57:02.042Z] Running suite iteration 4/10
+[2026-12-21T13:57:04.126Z] Iteration 4: 50 test results recorded
+[2026-12-21T13:57:04.126Z] Running suite iteration 5/10
+[2026-12-21T13:57:06.206Z] Iteration 5: 50 test results recorded
+[2026-12-21T13:57:06.207Z] Running suite iteration 6/10
+[2026-12-21T13:57:08.304Z] Iteration 6: 50 test results recorded
+[2026-12-21T13:57:08.305Z] Running suite iteration 7/10
+[2026-12-21T13:57:10.306Z] Iteration 7: 50 test results recorded
+[2026-12-21T13:57:10.307Z] Running suite iteration 8/10
+[2026-12-21T13:57:12.438Z] Iteration 8: 50 test results recorded
+[2026-12-21T13:57:12.439Z] Running suite iteration 9/10
+[2026-12-21T13:57:14.602Z] Iteration 9: 50 test results recorded
+[2026-12-21T13:57:14.602Z] Running suite iteration 10/10
+[2026-12-21T13:57:16.649Z] Iteration 10: 50 test results recorded
+[2026-12-21T13:57:16.660Z] Detection complete: 2 flaky tests detected
+[2026-12-21T13:57:16.661Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T13:57:16.661Z]   src/flaky-date-time.test.ts flipRate=10.0%
+[2026-12-21T14:15:11.689Z] Starting detection run 1797862511689 with 10 repeats
+[2026-12-21T14:15:11.691Z] Running suite iteration 1/10
+[2026-12-21T14:15:13.793Z] Iteration 1: 50 test results recorded
+[2026-12-21T14:15:13.794Z] Running suite iteration 2/10
+[2026-12-21T14:15:15.900Z] Iteration 2: 50 test results recorded
+[2026-12-21T14:15:15.900Z] Running suite iteration 3/10
+[2026-12-21T14:15:18.280Z] Iteration 3: 50 test results recorded
+[2026-12-21T14:15:18.281Z] Running suite iteration 4/10
+[2026-12-21T14:15:20.389Z] Iteration 4: 50 test results recorded
+[2026-12-21T14:15:20.390Z] Running suite iteration 5/10
+[2026-12-21T14:15:22.524Z] Iteration 5: 50 test results recorded
+[2026-12-21T14:15:22.525Z] Running suite iteration 6/10
+[2026-12-21T14:15:24.696Z] Iteration 6: 50 test results recorded
+[2026-12-21T14:15:24.696Z] Running suite iteration 7/10
+[2026-12-21T14:15:26.827Z] Iteration 7: 50 test results recorded
+[2026-12-21T14:15:26.829Z] Running suite iteration 8/10
+[2026-12-21T14:15:29.204Z] Iteration 8: 50 test results recorded
+[2026-12-21T14:15:29.208Z] Running suite iteration 9/10
+[2026-12-21T14:15:31.432Z] Iteration 9: 50 test results recorded
+[2026-12-21T14:15:31.433Z] Running suite iteration 10/10
+[2026-12-21T14:15:33.582Z] Iteration 10: 50 test results recorded
+[2026-12-21T14:15:33.611Z] Detection complete: 2 flaky tests detected
+[2026-12-21T14:15:33.613Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T14:15:33.615Z]   src/flaky-date-time.test.ts flipRate=10.0%
+[2026-12-21T14:17:12.533Z] Starting detection run 1797862632533 with 10 repeats
+[2026-12-21T14:17:12.535Z] Running suite iteration 1/10
+[2026-12-21T14:17:14.610Z] Iteration 1: 50 test results recorded
+[2026-12-21T14:17:14.610Z] Running suite iteration 2/10
+[2026-12-21T14:17:16.959Z] Iteration 2: 50 test results recorded
+[2026-12-21T14:17:16.960Z] Running suite iteration 3/10
+[2026-12-21T14:17:19.117Z] Iteration 3: 50 test results recorded
+[2026-12-21T14:17:19.118Z] Running suite iteration 4/10
+[2026-12-21T14:17:21.395Z] Iteration 4: 50 test results recorded
+[2026-12-21T14:17:21.396Z] Running suite iteration 5/10
+[2026-12-21T14:17:23.787Z] Iteration 5: 50 test results recorded
+[2026-12-21T14:17:23.788Z] Running suite iteration 6/10
+[2026-12-21T14:17:25.978Z] Iteration 6: 50 test results recorded
+[2026-12-21T14:17:25.979Z] Running suite iteration 7/10
+[2026-12-21T14:17:28.397Z] Iteration 7: 50 test results recorded
+[2026-12-21T14:17:28.400Z] Running suite iteration 8/10
+[2026-12-21T14:17:30.515Z] Iteration 8: 50 test results recorded
+[2026-12-21T14:17:30.516Z] Running suite iteration 9/10
+[2026-12-21T14:17:32.469Z] Iteration 9: 50 test results recorded
+[2026-12-21T14:17:32.470Z] Running suite iteration 10/10
+[2026-12-21T14:17:34.548Z] Iteration 10: 50 test results recorded
+[2026-12-21T14:17:34.562Z] Detection complete: 2 flaky tests detected
+[2026-12-21T14:17:34.564Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T14:17:34.573Z]   src/flaky-date-time.test.ts flipRate=10.0%
+[2026-12-21T14:19:12.622Z] Starting detection run 1797862752622 with 10 repeats
+[2026-12-21T14:19:12.624Z] Running suite iteration 1/10
+[2026-12-21T14:19:14.962Z] Iteration 1: 50 test results recorded
+[2026-12-21T14:19:14.965Z] Running suite iteration 2/10
+[2026-12-21T14:19:17.331Z] Iteration 2: 50 test results recorded
+[2026-12-21T14:19:17.334Z] Running suite iteration 3/10
+[2026-12-21T14:19:19.709Z] Iteration 3: 50 test results recorded
+[2026-12-21T14:19:19.710Z] Running suite iteration 4/10
+[2026-12-21T14:19:21.964Z] Iteration 4: 50 test results recorded
+[2026-12-21T14:19:21.965Z] Running suite iteration 5/10
+[2026-12-21T14:19:24.191Z] Iteration 5: 50 test results recorded
+[2026-12-21T14:19:24.192Z] Running suite iteration 6/10
+[2026-12-21T14:19:26.386Z] Iteration 6: 50 test results recorded
+[2026-12-21T14:19:26.387Z] Running suite iteration 7/10
+[2026-12-21T14:19:28.699Z] Iteration 7: 50 test results recorded
+[2026-12-21T14:19:28.700Z] Running suite iteration 8/10
+[2026-12-21T14:19:31.011Z] Iteration 8: 50 test results recorded
+[2026-12-21T14:19:31.012Z] Running suite iteration 9/10
+[2026-12-21T14:19:33.221Z] Iteration 9: 50 test results recorded
+[2026-12-21T14:19:33.222Z] Running suite iteration 10/10
+[2026-12-21T14:19:35.333Z] Iteration 10: 50 test results recorded
+[2026-12-21T14:19:35.353Z] Detection complete: 2 flaky tests detected
+[2026-12-21T14:19:35.354Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T14:19:35.355Z]   src/flaky-date-time.test.ts flipRate=10.0%
+[2026-12-21T14:21:12.919Z] Starting detection run 1797862872919 with 10 repeats
+[2026-12-21T14:21:12.921Z] Running suite iteration 1/10
+[2026-12-21T14:21:14.917Z] Iteration 1: 50 test results recorded
+[2026-12-21T14:21:14.918Z] Running suite iteration 2/10
+[2026-12-21T14:21:17.057Z] Iteration 2: 50 test results recorded
+[2026-12-21T14:21:17.058Z] Running suite iteration 3/10
+[2026-12-21T14:21:19.107Z] Iteration 3: 50 test results recorded
+[2026-12-21T14:21:19.107Z] Running suite iteration 4/10
+[2026-12-21T14:21:21.250Z] Iteration 4: 50 test results recorded
+[2026-12-21T14:21:21.251Z] Running suite iteration 5/10
+[2026-12-21T14:21:23.238Z] Iteration 5: 50 test results recorded
+[2026-12-21T14:21:23.239Z] Running suite iteration 6/10
+[2026-12-21T14:21:25.174Z] Iteration 6: 50 test results recorded
+[2026-12-21T14:21:25.175Z] Running suite iteration 7/10
+[2026-12-21T14:21:27.239Z] Iteration 7: 50 test results recorded
+[2026-12-21T14:21:27.240Z] Running suite iteration 8/10
+[2026-12-21T14:21:29.391Z] Iteration 8: 50 test results recorded
+[2026-12-21T14:21:29.392Z] Running suite iteration 9/10
+[2026-12-21T14:21:31.319Z] Iteration 9: 50 test results recorded
+[2026-12-21T14:21:31.322Z] Running suite iteration 10/10
+[2026-12-21T14:21:33.318Z] Iteration 10: 50 test results recorded
+[2026-12-21T14:21:33.335Z] Detection complete: 2 flaky tests detected
+[2026-12-21T14:21:33.337Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T14:21:33.337Z]   src/flaky-date-time.test.ts flipRate=10.0%
+[2026-12-21T14:23:11.242Z] Starting detection run 1797862991242 with 10 repeats
+[2026-12-21T14:23:11.245Z] Running suite iteration 1/10
+[2026-12-21T14:23:13.208Z] Iteration 1: 50 test results recorded
+[2026-12-21T14:23:13.209Z] Running suite iteration 2/10
+[2026-12-21T14:23:15.361Z] Iteration 2: 50 test results recorded
+[2026-12-21T14:23:15.361Z] Running suite iteration 3/10
+[2026-12-21T14:23:17.321Z] Iteration 3: 50 test results recorded
+[2026-12-21T14:23:17.323Z] Running suite iteration 4/10
+[2026-12-21T14:23:19.270Z] Iteration 4: 50 test results recorded
+[2026-12-21T14:23:19.273Z] Running suite iteration 5/10
+[2026-12-21T14:23:21.351Z] Iteration 5: 50 test results recorded
+[2026-12-21T14:23:21.351Z] Running suite iteration 6/10
+[2026-12-21T14:23:23.283Z] Iteration 6: 50 test results recorded
+[2026-12-21T14:23:23.284Z] Running suite iteration 7/10
+[2026-12-21T14:23:25.293Z] Iteration 7: 50 test results recorded
+[2026-12-21T14:23:25.294Z] Running suite iteration 8/10
+[2026-12-21T14:23:27.206Z] Iteration 8: 50 test results recorded
+[2026-12-21T14:23:27.206Z] Running suite iteration 9/10
+[2026-12-21T14:23:29.243Z] Iteration 9: 50 test results recorded
+[2026-12-21T14:23:29.243Z] Running suite iteration 10/10
+[2026-12-21T14:23:31.255Z] Iteration 10: 50 test results recorded
+[2026-12-21T14:23:31.270Z] Detection complete: 2 flaky tests detected
+[2026-12-21T14:23:31.271Z]   src/flaky-randomness.test.ts flipRate=50.0%
+[2026-12-21T14:23:31.272Z]   src/flaky-date-time.test.ts flipRate=10.0%

@@ -1,0 +1,8 @@
+{
+  "testId": "src_flaky_real_bug_test_ts",
+  "testPath": "src/flaky-real-bug.test.ts",
+  "cause": "real-bug",
+  "confidence": 0.95,
+  "fixPattern": "Fix off-by-one in countItems production code",
+  "evidence": ["countItems returns items.length - 1 instead of items.length", "fails on every run"]
+}
