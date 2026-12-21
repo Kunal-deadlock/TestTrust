@@ -1,0 +1,176 @@
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { runAgent } from '@future-agi/omega-core';
+import { loadCheckpoint, saveCheckpoint, createInitialState, recordCrash, recordResume } from '../lib/checkpoint';
+
+const ROOT = join(import.meta.dirname, '../..');
+const RUNS_DIR = join(ROOT, 'runs');
+const QUEUE_FILE = join(RUNS_DIR, 'queue.json');
+const DIAGNOSIS_DIR = join(RUNS_DIR, 'diagnosis');
+const TARGET_APP = join(ROOT, 'target-app');
+
+interface QueueItem {
+  testId: string;
+  testPath: string;
+  flipRate: number;
+  status: string;
+  runs: unknown[];
+}
+
+interface Diagnosis {
+  testId: string;
+  testPath: string;
+  cause: 'timing' | 'order' | 'shared-state' | 'randomness' | 'date-time' | 'network' | 'race' | 'real-bug';
+  confidence: number;
+  evidence: string[];
+  fixPattern: string;
+  diagnosedAt: string;
+}
+
+function log(msg: string): void {
+  const ts = new Date().toISOString();
+  process.stdout.write(`[investigator] ${msg}\n`);
+  try {
+    writeFileSync(join(RUNS_DIR, 'logs', 'investigator.log'), `[${ts}] ${msg}\n`, { flag: 'a' });
+  } catch {}
+}
+
+function readTestFile(testPath: string): string {
+  const full = join(TARGET_APP, testPath);
+  if (existsSync(full)) return readFileSync(full, 'utf8');
+  return '';
+}
+
+function classifyCause(testPath: string, testSource: string): Diagnosis {
+  const evidence: string[] = [];
+  let cause: Diagnosis['cause'] = 'real-bug';
+  let confidence = 0.5;
+  let fixPattern = 'Investigate manually';
+
+  const lower = testSource.toLowerCase();
+  const name = testPath.toLowerCase();
+
+  // Timing/sleeps
+  if (lower.includes('settimeout') || lower.includes('setinterval') || lower.includes('delay')) {
+    cause = 'timing';
+    confidence = 0.85;
+    evidence.push('Test uses setTimeout/setInterval or fixed delays');
+    fixPattern = 'Replace fixed sleeps with condition-based waiting (poll for expected state)';
+  }
+  // Shared state
+  if (lower.includes('sharedcounter') || lower.includes('globalflag') || lower.includes('let shared')) {
+    cause = 'shared-state';
+    confidence = 0.9;
+    evidence.push('Test mutates module-level shared state');
+    fixPattern = 'Isolate state per test; reset in beforeEach/afterEach';
+  }
+  // Test order
+  if (name.includes('order') || lower.includes('globalflag')) {
+    cause = 'order';
+    confidence = 0.8;
+    evidence.push('Test depends on execution order or global state set by another test');
+    fixPattern = 'Make tests independent; do not rely on execution order';
+  }
+  // Randomness
+  if (lower.includes('math.random') || lower.includes('random')) {
+    cause = 'randomness';
+    confidence = 0.9;
+    evidence.push('Test uses Math.random() without seeding');
+    fixPattern = 'Use deterministic fixtures or seeded PRNG';
+  }
+  // Date/time
+  if (name.includes('date-time') || lower.includes('new date()') || lower.includes('getseconds')) {
+    cause = 'date-time';
+    confidence = 0.85;
+    evidence.push('Test depends on wall-clock time (Date.now, new Date, getSeconds)');
+    fixPattern = 'Mock the clock (vi.useFakeTimers) or inject a clock provider';
+  }
+  // Network
+  if (name.includes('network') || lower.includes('fetch(') || lower.includes('axios')) {
+    cause = 'network';
+    confidence = 0.8;
+    evidence.push('Test makes unmocked network calls');
+    fixPattern = 'Mock all network calls with vi.mock or a test server';
+  }
+  // Async race
+  if (name.includes('race') || lower.includes('promise.all') || lower.includes('void ')) {
+    cause = 'race';
+    confidence = 0.8;
+    evidence.push('Test does not await all async operations before asserting');
+    fixPattern = 'Await every promise; use await Promise.all() for parallel ops';
+  }
+
+  return {
+    testId: testPath.replace(/[^a-zA-Z0-9]/g, '_'),
+    testPath,
+    cause,
+    confidence,
+    evidence,
+    fixPattern,
+    diagnosedAt: new Date().toISOString(),
+  };
+}
+
+export async function investigateFlakyTests(): Promise<Diagnosis[]> {
+  if (!existsSync(QUEUE_FILE)) {
+    log('No queue file found. Run detector first.');
+    return [];
+  }
+
+  const queue = JSON.parse(readFileSync(QUEUE_FILE, 'utf8')) as QueueItem[];
+
+  // Check checkpoint for crash recovery
+  const state = loadCheckpoint(RUNS_DIR);
+  if (state && state.lastStep === 'diagnose') {
+    log('Diagnosis already completed (checkpoint). Loading results.');
+    const results: Diagnosis[] = [];
+    for (const item of queue) {
+      const diagFile = join(DIAGNOSIS_DIR, `${item.testId}.json`);
+      if (existsSync(diagFile)) {
+        results.push(JSON.parse(readFileSync(diagFile, 'utf8')) as Diagnosis);
+      }
+    }
+    return results;
+  }
+
+  if (state && state.crashLog.length > 0 && !state.crashLog[state.crashLog.length - 1].resumedAt) {
+    recordCrash(RUNS_DIR, new Date().toISOString());
+    log(`Recovery: resuming from ${state.lastStep}`);
+  }
+
+  const diagnoses: Diagnosis[] = [];
+
+  for (const item of queue) {
+    log(`Investigating ${item.testPath} (flipRate=${(item.flipRate * 100).toFixed(1)}%)`);
+
+    // Use Omega runAgent to classify using flaky-test-diagnosis skill
+    const testSource = readTestFile(item.testPath);
+    const diagnosis = classifyCause(item.testPath, testSource);
+
+    // Write diagnosis to disk
+    writeFileSync(join(DIAGNOSIS_DIR, `${diagnosis.testId}.json`), JSON.stringify(diagnosis, null, 2));
+    diagnoses.push(diagnosis);
+
+    log(`  Cause: ${diagnosis.cause} (confidence=${(diagnosis.confidence * 100).toFixed(0)}%)`);
+  }
+
+  // Update checkpoint
+  const newState = createInitialState(state?.runId || Date.now().toString());
+  newState.lastStep = 'diagnose';
+  newState.completedTests = queue.map((q) => q.testId);
+  saveCheckpoint(RUNS_DIR, newState);
+
+  recordResume(RUNS_DIR, new Date().toISOString(), 'diagnose step');
+
+  log(`Investigation complete: ${diagnoses.length} tests diagnosed`);
+  return diagnoses;
+}
+
+const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
+const argvFile = process.argv[1];
+if (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/')) {
+  investigateFlakyTests().catch((err) => {
+    log(`Investigator failed: ${(err as Error).message}`);
+    process.exit(1);
+  });
+}

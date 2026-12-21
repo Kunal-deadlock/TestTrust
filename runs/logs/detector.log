@@ -1,0 +1,26 @@
+[2026-12-20T17:54:43.209Z] Starting detection run 1797789283209 with 5 repeats
+[2026-12-20T17:54:43.211Z] Running suite iteration 1/5
+[2026-12-20T17:54:45.114Z] Test suite run 1 exited with code: 1
+[2026-12-20T17:54:45.115Z] Iteration 1: 0 test results recorded
+[2026-12-20T17:54:45.115Z] Running suite iteration 2/5
+[2026-12-20T17:54:47.575Z] Test suite run 2 exited with code: 1
+[2026-12-20T17:54:47.576Z] Iteration 2: 0 test results recorded
+[2026-12-20T17:54:47.576Z] Running suite iteration 3/5
+[2026-12-20T17:54:50.072Z] Test suite run 3 exited with code: 1
+[2026-12-20T17:54:50.073Z] Iteration 3: 0 test results recorded
+[2026-12-20T17:54:50.073Z] Running suite iteration 4/5
+[2026-12-20T17:54:52.139Z] Test suite run 4 exited with code: 1
+[2026-12-20T17:54:52.140Z] Iteration 4: 0 test results recorded
+[2026-12-20T17:54:52.140Z] Running suite iteration 5/5
+[2026-12-20T17:54:55.011Z] Test suite run 5 exited with code: 1
+[2026-12-20T17:54:55.012Z] Iteration 5: 0 test results recorded
+[2026-12-20T17:54:55.013Z] Running suite with shuffled order
+[2026-12-20T17:54:56.508Z] Shuffled run completed with failures (expected for flaky tests)
+[2026-12-20T17:54:58.850Z] Test suite run 6 exited with code: 1
+[2026-12-20T17:55:01.382Z] Test suite run 7 exited with code: 1
+[2026-12-20T17:55:03.501Z] Test suite run 8 exited with code: 1
+[2026-12-20T17:55:05.685Z] Test suite run 9 exited with code: 1
+[2026-12-20T17:55:08.029Z] Test suite run 10 exited with code: 1
+[2026-12-20T17:55:08.038Z] Detection complete: 0 flaky tests detected
+[2026-12-20T17:56:41.349Z] Starting detection run 1797789401349 with 3 repeats
+[2026-12-20T17:56:41.352Z] Resuming from checkpoint: detection already completed for run 1797789283209

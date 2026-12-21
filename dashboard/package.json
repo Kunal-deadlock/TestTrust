@@ -1,0 +1,22 @@
+{
+  "name": "testtrust-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only TestTrust night-shift dashboard. Never writes runs/ or controls agents.",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}

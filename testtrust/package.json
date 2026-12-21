@@ -1,0 +1,22 @@
+{
+  "name": "testtrust",
+  "version": "1.0.0",
+  "description": "TestTrust Omega agent system for flaky test detection, diagnosis, fixing, and verification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "run": "tsx run-6-hour.ts",
+    "detect": "tsx agents/detector.ts",
+    "investigate": "tsx agents/investigator.ts",
+    "fix": "tsx agents/fixer.ts",
+    "verify": "tsx agents/verifier.ts",
+    "report": "tsx agents/reporter.ts"
+  },
+  "devDependencies": {
+    "@future-agi/omega-core": "^1.8.3",
+    "@future-agi/omega-memory": "^1.8.0",
+    "@future-agi/omega-sdk": "^1.8.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "runId": "1797789283209",
+  "startedAt": "2026-12-20T17:55:08.031Z",
+  "lastStep": "detect",
+  "currentTestId": null,
+  "currentStep": null,
+  "attempts": {},
+  "completedTests": [],
+  "failedTests": [],
+  "quarantinedTests": [],
+  "crashLog": [],
+  "updatedAt": "2026-12-20T17:55:08.037Z"
+}

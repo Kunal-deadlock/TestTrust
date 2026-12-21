@@ -1,0 +1,19 @@
+{
+  "$schema": "https://futureagi.com/omega/config.schema.json",
+  "project": "testtrust",
+  "version": "1.0.0",
+  "model": "echo",
+  "agents": {
+    "detector": "agents/detector.ts",
+    "investigator": "agents/investigator.ts",
+    "fixer": "agents/fixer.ts",
+    "verifier": "agents/verifier.ts",
+    "reporter": "agents/reporter.ts"
+  },
+  "runsDir": "../runs",
+  "checkpointFile": "../runs/state.json",
+  "queueFile": "../runs/queue.json",
+  "maxAttemptsPerTest": 3,
+  "testRepeats": 40,
+  "targetAppDir": "../target-app"
+}

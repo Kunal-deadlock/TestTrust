@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+
+# Local tool state
+.freebuff/
+.cloud-attachments/
+.tirion/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.log.tmp
