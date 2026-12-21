@@ -12,7 +12,11 @@ function incrementCounter(): number {
   return sharedCounter;
 }
 
-describe('flaky shared state (seeded)', () => {
+  describe('flaky shared state (seeded)', () => {
+  beforeEach(() => {
+    sharedCounter = 0;
+  });
+
   it('expects counter to be 1 when it runs first (flaky)', () => {
     const val = incrementCounter();
     expect(val).toBe(1);
