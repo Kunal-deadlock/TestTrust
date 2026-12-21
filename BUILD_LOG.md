@@ -17,4 +17,5 @@
 | 2026-12-21T09:10:00Z | buffy | Agent runtime fixes found in full check | testtrust/agents/*.ts, testtrust/team.ts, testtrust/lib/state.ts, testtrust/run-6-hour.ts, testtrust/scheduler.ts | Fixed reporter syntax error, missing imports, require() in ESM, crash-log index bug, defineTeam argument shape, Detector ANSI-output parse bug (empty queue), duplicate detector loop, team step-log writing |
 | 2026-12-21T09:10:00Z | buffy | Next steps guide for SonarQube Cloud and Tirion | NEXT_STEPS.md | Step-by-step setup and known gaps to close before submission |
 | 2026-12-21T10:05:00Z | buffy | Swap TT owl logo | dashboard/public/tt-owl.png | Replaced logo and favicon with the new geometric owl mark (trimmed, transparent, dark on white tile) |
+| 2026-12-21T10:25:00Z | buffy | Build Graphify code graph | graphify-out/, .agents/skills/graphify/, .gitignore | Ran graphify extract/--code-only and cluster-only on the repo: 384 nodes, 649 edges, 20 communities; installed project skill for .agents |
 | 2026-12-21 | kilo | Add MIT license | LICENSE, BUILD_LOG.md | Clarify repository reuse and distribution terms |

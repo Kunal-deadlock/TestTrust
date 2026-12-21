@@ -17,6 +17,9 @@ coverage/
 .cloud-attachments/
 .tirion/
 
+# Graphify cache (keep graph.json and GRAPH_REPORT.md)
+graphify-out/cache/
+
 # OS and editor files
 .DS_Store
 Thumbs.db
