@@ -15,8 +15,12 @@ const MOCK_SEED: number = 42;
 const SEED_VALUE: number = Math.sin(MOCK_SEED) / 2;
 
 describe('flaky randomness (seeded)', () => {
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.75);
+  });
+
   it('asserts random value above 0.5 (seeded)', () => {
-    const value = (0.75);
+    const value = Math.random();
     expect(value).toBeGreaterThan(0.5);
   });
 
