@@ -8,13 +8,15 @@ on:
   workflow_dispatch:
 
 jobs:
-  sonar:
+  sonarqube:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '22.18'
           cache: 'npm'
@@ -28,5 +30,6 @@ jobs:
       # organization kunal-deadlock, matching agents/sonar-gate.ts.
       - name: Run SonarQube scan
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: npx --ignore-scripts sonarqube-scanner
