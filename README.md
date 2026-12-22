@@ -154,4 +154,4 @@ Checkpoint after every step (detected, diagnosed, fix-applied, verified, merged)
 
 ## License
 
-MIT
+This project is licensed under the [MIT License](LICENSE).
