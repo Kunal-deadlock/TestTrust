@@ -56,7 +56,7 @@ function stripAnsi(text: string): string {
   return text.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
 }
 
-function parseVitestOutput(raw: string, repeat: number): TestResult[] {
+export function parseVitestOutput(raw: string, repeat: number): TestResult[] {
   const results: TestResult[] = [];
   for (const rawLine of stripAnsi(raw).split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -106,7 +106,7 @@ function runTestSuite(repeat: number): TestResult[] {
   }
 }
 
-function computeFlipRate(results: TestResult[]): Map<string, QueueItem> {
+export function computeFlipRate(results: TestResult[]): Map<string, QueueItem> {
   const byTest = new Map<string, TestResult[]>();
   for (const r of results) {
     const key = `${r.testPath}::${r.testName}`;

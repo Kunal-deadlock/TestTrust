@@ -1,5 +1,6 @@
 import {
   runAgent,
+  agent,
   defineTeam,
   runVerifiedTaskTree,
   defineWorkflow,
@@ -7,11 +8,13 @@ import {
   OmegaRuntime,
   ToolRegistry,
   tool,
+  EchoModelProvider,
   ProviderRegistry,
-  agentStep,
-  inputStep,
-  outputStep,
   toolStep,
+  type AgentSpec,
+  type OmegaAgentTool,
+  type VerifiedTaskTreeOptions,
+  type TreeResult,
 } from '@future-agi/omega-core';
 
 /**
@@ -40,7 +43,7 @@ export class OmegaRunner {
   async runAgent(params: {
     name: string;
     instructions: string;
-    tools?: unknown[];
+    tools?: readonly OmegaAgentTool[];
     input: string;
   }) {
     return runAgent(
@@ -57,37 +60,34 @@ export class OmegaRunner {
   /**
    * Create a team of agents wired via defineTeam (Omega cookbook 46 pattern).
    */
-  createTeam(agents: Array<{ name: string; instructions: string; tools?: unknown[] }>) {
-    return defineTeam(
-      agents.map((a) => ({
-        name: a.name,
-        instructions: a.instructions,
-        model: this.model,
-        tools: a.tools,
-      }))
-    );
+  createTeam(
+    agents: ReadonlyArray<{ id?: string; name: string; instructions: string; tools?: readonly OmegaAgentTool[] }>,
+  ) {
+    return defineTeam({
+      name: 'TestTrust',
+      agents: agents.map((a) => agent({ ...a, model: this.model })),
+    });
   }
 
   /**
    * Create a verified task tree (Omega cookbook 50 pattern).
    * Passes only when the certify check passes and the reviewer gate allows.
    */
-  createVerifiedTaskTree(options: {
-    solve: (node: any, ctx?: any) => Promise<any>;
-    certify: (node: any) => Promise<{ verdict: 'pass' | 'fail'; evidence: string; certificateKind: string }>;
-    decompose?: (node: any) => Promise<{ subgoals: Array<{ goal: string }> }>;
-    compose?: (parent: any, children: any[]) => any;
-    hooks?: unknown[];
-    maxAttemptsPerNode?: number;
-    maxDepth?: number;
-    concurrency?: number;
-  }) {
-    return runVerifiedTaskTree(options.goal ?? 'verify fix', {
+  createVerifiedTaskTree(
+    options: Omit<VerifiedTaskTreeOptions, 'decompose' | 'maxAttemptsPerNode' | 'maxDepth' | 'concurrency'> & {
+      goal?: string;
+      decompose?: VerifiedTaskTreeOptions['decompose'];
+      maxAttemptsPerNode?: number;
+      maxDepth?: number;
+      concurrency?: number;
+    },
+  ): Promise<TreeResult> {
+    const { goal = 'verify fix', decompose, ...treeOptions } = options;
+    return runVerifiedTaskTree(goal, {
+      ...treeOptions,
       solve: options.solve,
       certify: options.certify,
-      decompose: options.decompose,
-      compose: options.compose,
-      hooks: options.hooks,
+      decompose: decompose ?? (async () => ({ subgoals: [] })),
       maxAttemptsPerNode: options.maxAttemptsPerNode ?? 3,
       maxDepth: options.maxDepth ?? 2,
       concurrency: options.concurrency ?? 2,
@@ -95,13 +95,12 @@ export class OmegaRunner {
   }
 
   /**
-   * Create a checkpointed workflow (Omega cookbook 39 pattern).
-   * Steps are persisted to disk between supersteps for crash recovery.
+   * Create an Omega workflow runner with the configured tools and agents.
    */
   createWorkflowRunner(options: {
     dir: string;
     steps: Array<{ id: string; name: string; tool: string; args?: Record<string, unknown> }>;
-    agentSpec?: unknown;
+    agentSpec?: AgentSpec;
   }) {
     const tools = new ToolRegistry();
     for (const step of options.steps) {
@@ -112,7 +111,10 @@ export class OmegaRunner {
         execute: async () => ({ ok: true, content: { step: step.id } }),
       }));
     }
-    const runtime = new OmegaRuntime({ tools, providers: new ProviderRegistry().register({ id: this.model }) });
+    const providers = new ProviderRegistry();
+    if (this.model === 'echo') providers.register(new EchoModelProvider());
+    else throw new Error(`No model provider registered for ${this.model}`);
+    const runtime = new OmegaRuntime({ tools, providers });
     return new AgentWorkflowRunner({ runtime, agents: options.agentSpec ? [options.agentSpec] : [], onEvent: this.onEvent });
   }
 }

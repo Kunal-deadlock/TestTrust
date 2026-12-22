@@ -40,7 +40,7 @@ function readTestFile(testPath: string): string {
   return '';
 }
 
-function classifyCause(testPath: string, testSource: string): Diagnosis {
+export function classifyCause(testPath: string, testSource: string): Diagnosis {
   const evidence: string[] = [];
   let cause: Diagnosis['cause'] = 'real-bug';
   let confidence = 0.5;

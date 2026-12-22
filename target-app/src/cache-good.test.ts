@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MemoryCache } from './cache';
 
 describe('MemoryCache', () => {
@@ -10,6 +10,7 @@ describe('MemoryCache', () => {
 
   afterEach(() => {
     cache.clear();
+    vi.useRealTimers();
   });
 
   it('set and get a value', () => {
@@ -22,10 +23,14 @@ describe('MemoryCache', () => {
   });
 
   it('expires after ttl', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(0));
     cache.set('a', 'hello', 10);
     expect(cache.get('a')).toBe('hello');
-    // Advance past TTL using fake timers would be ideal; here we just check non-expiry path
-    expect(cache.size()).toBe(1);
+    vi.setSystemTime(new Date(11));
+    expect(cache.get('a')).toBeUndefined();
+    expect(cache.size()).toBe(0);
+    vi.useRealTimers();
   });
 
   it('deletes a key', () => {

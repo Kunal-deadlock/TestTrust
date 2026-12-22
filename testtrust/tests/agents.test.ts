@@ -9,7 +9,7 @@ import {
   safeTargetFile,
   tirionBinary,
 } from '../agents/fixer';
-import { antiCheat, safeRelativePath, safeTargetPath } from '../agents/verifier';
+import { antiCheat, safeRelativePath, safeTargetPath, verifyFix } from '../agents/verifier';
 import { runStep } from '../agents/orchestrator';
 
 const tempDirs: string[] = [];
@@ -120,6 +120,34 @@ describe('verifier helpers', () => {
       expect.arrayContaining(['xit/xdescribe used', 'no it() tests remain', 'no expect() assertions remain']),
     );
     expect(antiCheat('it("x", () => {})')).toContain('no expect() assertions remain');
+  });
+
+  it('rejects a missing or out-of-scope test without attempting to run it', async () => {
+    const result = await verifyFix(
+      {
+        testId: 'outside',
+        testPath: '../package.json',
+        cause: 'unknown',
+        confidence: 0,
+        fixPattern: '',
+        evidence: [],
+      },
+      {
+        testId: 'outside',
+        testPath: '../package.json',
+        cause: 'unknown',
+        fixApplied: false,
+        filesChanged: [],
+        status: 'failed',
+      },
+    );
+
+    expect(result).toMatchObject({
+      passed: false,
+      status: 'failed',
+      runs: 0,
+      reason: 'test file missing or outside target-app',
+    });
   });
 });
 

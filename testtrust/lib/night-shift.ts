@@ -31,11 +31,6 @@ import { createInitialState, loadCheckpoint, saveCheckpoint } from './checkpoint
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
-const LOGS_DIR = join(RUNS_DIR, 'logs');
-const NIGHT_LOG = join(LOGS_DIR, 'night-shift.jsonl');
-const STEP_LOG = join(LOGS_DIR, 'step-log.txt');
-const RUN_FILE = join(RUNS_DIR, 'omega-run.json');
-const CHECKPOINT_FILE = join(RUNS_DIR, 'omega-checkpoint.json');
 
 const DEFAULT_HOURS = 6;
 const DEFAULT_CYCLE_PAUSE_MS = 15 * 60 * 1000;
@@ -66,11 +61,33 @@ interface NightShiftOptions {
   hours?: number;
   cyclePauseMs?: number;
   heartbeatMs?: number;
+  runsDir?: string;
 }
 
-function ensureDirs(): void {
-  mkdirSync(RUNS_DIR, { recursive: true });
-  mkdirSync(LOGS_DIR, { recursive: true });
+interface NightShiftPaths {
+  runsDir: string;
+  logsDir: string;
+  nightLog: string;
+  stepLog: string;
+  runFile: string;
+  checkpointFile: string;
+}
+
+function pathsFor(runsDir = RUNS_DIR): NightShiftPaths {
+  const logsDir = join(runsDir, 'logs');
+  return {
+    runsDir,
+    logsDir,
+    nightLog: join(logsDir, 'night-shift.jsonl'),
+    stepLog: join(logsDir, 'step-log.txt'),
+    runFile: join(runsDir, 'omega-run.json'),
+    checkpointFile: join(runsDir, 'omega-checkpoint.json'),
+  };
+}
+
+function ensureDirs(paths: NightShiftPaths): void {
+  mkdirSync(paths.runsDir, { recursive: true });
+  mkdirSync(paths.logsDir, { recursive: true });
 }
 
 function writeAtomic(path: string, data: string): void {
@@ -83,11 +100,15 @@ function writeAtomic(path: string, data: string): void {
  * Append one structured event to runs/logs/night-shift.jsonl and a readable
  * line to runs/logs/step-log.txt (the dashboard reads step-log.txt).
  */
-function logEvent(event: string, fields: Record<string, unknown> = {}): void {
+function logEvent(
+  event: string,
+  fields: Record<string, unknown> = {},
+  paths: NightShiftPaths = pathsFor(),
+): void {
   const ts = new Date().toISOString();
   const entry = { ts, event, ...fields };
   try {
-    appendFileSync(NIGHT_LOG, `${JSON.stringify(entry)}\n`);
+    appendFileSync(paths.nightLog, `${JSON.stringify(entry)}\n`);
   } catch {}
   const summaryKeys = ['runId', 'cycle', 'nodeId', 'status', 'checkpointId', 'nextNodes', 'message', 'error'];
   const summary = summaryKeys
@@ -96,7 +117,7 @@ function logEvent(event: string, fields: Record<string, unknown> = {}): void {
     .join(' ');
   const line = `[${ts}] [night] ${event}${summary ? ` ${summary}` : ''}\n`;
   try {
-    appendFileSync(STEP_LOG, line);
+    appendFileSync(paths.stepLog, line);
   } catch {}
   process.stdout.write(line);
 }
@@ -105,10 +126,10 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function lastLogTimestamp(): string | null {
+function lastLogTimestamp(paths: NightShiftPaths): string | null {
   try {
-    if (!existsSync(NIGHT_LOG)) return null;
-    const lines = readFileSync(NIGHT_LOG, 'utf8').trim().split(/\r?\n/);
+    if (!existsSync(paths.nightLog)) return null;
+    const lines = readFileSync(paths.nightLog, 'utf8').trim().split(/\r?\n/);
     for (let i = lines.length - 1; i >= 0; i--) {
       try {
         const parsed = JSON.parse(lines[i]) as { ts?: string };
@@ -121,10 +142,10 @@ function lastLogTimestamp(): string | null {
   return null;
 }
 
-function loadOrCreateRun(hours: number): { run: NightRun; resumed: boolean } {
-  if (existsSync(RUN_FILE)) {
+function loadOrCreateRun(hours: number, paths: NightShiftPaths): { run: NightRun; resumed: boolean } {
+  if (existsSync(paths.runFile)) {
     try {
-      const existing = JSON.parse(readFileSync(RUN_FILE, 'utf8')) as NightRun;
+      const existing = JSON.parse(readFileSync(paths.runFile, 'utf8')) as NightRun;
       const now = Date.now();
       if (
         existing &&
@@ -148,19 +169,19 @@ function loadOrCreateRun(hours: number): { run: NightRun; resumed: boolean } {
     status: 'running',
     updatedAt: new Date(now).toISOString(),
   };
-  writeAtomic(RUN_FILE, JSON.stringify(run, null, 2));
+  writeAtomic(paths.runFile, JSON.stringify(run, null, 2));
   return { run, resumed: false };
 }
 
-function saveRun(run: NightRun): void {
+function saveRun(run: NightRun, paths: NightShiftPaths): void {
   run.updatedAt = new Date().toISOString();
-  writeAtomic(RUN_FILE, JSON.stringify(run, null, 2));
+  writeAtomic(paths.runFile, JSON.stringify(run, null, 2));
 }
 
-function loadSavedCheckpoint(run: NightRun): SavedCheckpoint | null {
-  if (!existsSync(CHECKPOINT_FILE)) return null;
+function loadSavedCheckpoint(run: NightRun, paths: NightShiftPaths): SavedCheckpoint | null {
+  if (!existsSync(paths.checkpointFile)) return null;
   try {
-    const saved = JSON.parse(readFileSync(CHECKPOINT_FILE, 'utf8')) as SavedCheckpoint;
+    const saved = JSON.parse(readFileSync(paths.checkpointFile, 'utf8')) as SavedCheckpoint;
     if (!saved?.checkpoint || saved.runId !== run.runId || saved.cycle !== run.iteration) return null;
     if (saved.checkpoint.phase === 'finished') return null;
     if (!saved.checkpoint.nextNodeIds || saved.checkpoint.nextNodeIds.length === 0) return null;
@@ -170,9 +191,9 @@ function loadSavedCheckpoint(run: NightRun): SavedCheckpoint | null {
   }
 }
 
-function clearSavedCheckpoint(): void {
+function clearSavedCheckpoint(paths: NightShiftPaths): void {
   try {
-    if (existsSync(CHECKPOINT_FILE)) unlinkSync(CHECKPOINT_FILE);
+    if (existsSync(paths.checkpointFile)) unlinkSync(paths.checkpointFile);
   } catch {}
 }
 
@@ -180,24 +201,34 @@ function clearSavedCheckpoint(): void {
  * Record an interruption in runs/state.json so the dashboard crash timeline
  * and the run log both show the stop and the resume.
  */
-function recordRecovery(run: NightRun, resumedFrom: string, lastEventBeforeRestart?: string | null): void {
+function recordRecovery(
+  run: NightRun,
+  resumedFrom: string,
+  lastEventBeforeRestart: string | null | undefined,
+  paths: NightShiftPaths,
+): void {
   const nowIso = new Date().toISOString();
-  const state = loadCheckpoint(RUNS_DIR) ?? createInitialState(run.runId);
+  const state = loadCheckpoint(paths.runsDir) ?? createInitialState(run.runId);
   if (!state.crashLog) state.crashLog = [];
   const stoppedAt = lastEventBeforeRestart ?? state.updatedAt ?? nowIso;
   state.crashLog.push({ stoppedAt, resumedAt: nowIso, resumedFrom });
   state.updatedAt = nowIso;
-  saveCheckpoint(RUNS_DIR, state);
+  saveCheckpoint(paths.runsDir, state);
   logEvent('recovery.resumed', {
     runId: run.runId,
     stoppedAt,
     resumedAt: nowIso,
     resumedFrom,
     message: 'worker restarted and resumed from the persisted checkpoint',
-  });
+  }, paths);
 }
 
-function logOmegaEvent(event: AgentWorkflowStreamEvent, runId: string, cycle: number): void {
+function logOmegaEvent(
+  event: AgentWorkflowStreamEvent,
+  runId: string,
+  cycle: number,
+  paths: NightShiftPaths,
+): void {
   if (event.kind === 'workflow.model.stream') return;
   if (event.kind === 'workflow.checkpointed') return; // logged with the saved checkpoint
   const fields: Record<string, unknown> = {
@@ -209,7 +240,7 @@ function logOmegaEvent(event: AgentWorkflowStreamEvent, runId: string, cycle: nu
   };
   if (event.nodeId) fields.nodeId = event.nodeId;
   if (event.error) fields.error = event.error;
-  logEvent(`omega.${event.kind}`, fields);
+  logEvent(`omega.${event.kind}`, fields, paths);
 }
 
 function createAgentTools() {
@@ -296,7 +327,7 @@ function createAgentTools() {
   return { detector, investigator, fixer, verifier, sonarGate, reporter };
 }
 
-function buildWorkflow() {
+export function buildWorkflow() {
   const agents = createAgentTools();
   const definition = defineWorkflow({
     id: 'testtrust-night-shift',
@@ -333,7 +364,12 @@ function buildWorkflow() {
   return { workflow: definition.workflow, tools: definition.tools };
 }
 
-function createRunner(run: NightRun, cycle: number, tools: ReturnType<typeof buildWorkflow>['tools']) {
+function createRunner(
+  run: NightRun,
+  cycle: number,
+  tools: ReturnType<typeof buildWorkflow>['tools'],
+  paths: NightShiftPaths,
+) {
   const registry = new ToolRegistry();
   for (const definition of tools) registry.register(definition);
   const runtime = new OmegaRuntime({ tools: registry, providers: new ProviderRegistry() });
@@ -350,7 +386,7 @@ function createRunner(run: NightRun, cycle: number, tools: ReturnType<typeof bui
         savedAt,
         checkpoint,
       };
-      writeAtomic(CHECKPOINT_FILE, JSON.stringify(record, null, 2));
+      writeAtomic(paths.checkpointFile, JSON.stringify(record, null, 2));
       logEvent('checkpoint.saved', {
         runId: run.runId,
         cycle,
@@ -360,17 +396,17 @@ function createRunner(run: NightRun, cycle: number, tools: ReturnType<typeof bui
         completedNodes: checkpoint.completedNodeIds,
         nextNodes: checkpoint.nextNodeIds,
         workflowRunId: context.workflowRunId,
-      });
+      }, paths);
     },
-    onEvent: (event) => logOmegaEvent(event, run.runId, cycle),
+    onEvent: (event) => logOmegaEvent(event, run.runId, cycle, paths),
   });
 }
 
-async function runCycle(run: NightRun): Promise<void> {
+async function runCycle(run: NightRun, paths: NightShiftPaths): Promise<void> {
   const cycle = run.iteration;
   const { workflow, tools } = buildWorkflow();
-  const runner = createRunner(run, cycle, tools);
-  const saved = loadSavedCheckpoint(run);
+  const runner = createRunner(run, cycle, tools, paths);
+  const saved = loadSavedCheckpoint(run, paths);
   const input = { runId: run.runId, cycle, repeats: DETECT_REPEATS };
 
   let output;
@@ -384,7 +420,7 @@ async function runCycle(run: NightRun): Promise<void> {
       nextNodes: saved.checkpoint.nextNodeIds,
       workflowRunId: saved.workflowRunId,
       message: 'resuming from Omega checkpoint; completed nodes are not repeated',
-    });
+    }, paths);
     output = await runner.resume(workflow, { input }, { checkpoint: saved.checkpoint });
   } else {
     logEvent('workflow.started', {
@@ -392,19 +428,19 @@ async function runCycle(run: NightRun): Promise<void> {
       cycle,
       workflowId: workflow.id,
       input,
-    });
+    }, paths);
     output = await runner.run(workflow, { input });
   }
 
   if (output.status === 'succeeded') {
-    clearSavedCheckpoint();
-    const state = loadCheckpoint(RUNS_DIR);
+    clearSavedCheckpoint(paths);
+    const state = loadCheckpoint(paths.runsDir);
     if (state) {
       state.lastStep = 'merged';
       state.currentStep = null;
       state.currentTestId = null;
       state.updatedAt = new Date().toISOString();
-      saveCheckpoint(RUNS_DIR, state);
+      saveCheckpoint(paths.runsDir, state);
     }
     logEvent('cycle.completed', {
       runId: run.runId,
@@ -413,20 +449,25 @@ async function runCycle(run: NightRun): Promise<void> {
       workflowRunId: output.id,
       supersteps: output.supersteps,
       output: output.output,
-    });
+    }, paths);
   } else {
     logEvent('cycle.failed', {
       runId: run.runId,
       cycle,
       status: output.status,
       statusReason: output.statusReason ?? null,
-      error: output.refusal?.message ?? null,
-    });
-    clearSavedCheckpoint();
+      error: output.refusal?.cause ?? output.statusReason ?? null,
+    }, paths);
+    clearSavedCheckpoint(paths);
   }
 }
 
-async function sleepWithHeartbeats(ms: number, run: NightRun, heartbeatMs: number): Promise<void> {
+async function sleepWithHeartbeats(
+  ms: number,
+  run: NightRun,
+  heartbeatMs: number,
+  paths: NightShiftPaths,
+): Promise<void> {
   const until = Date.now() + ms;
   while (Date.now() < until) {
     const step = Math.min(heartbeatMs, until - Date.now());
@@ -438,7 +479,7 @@ async function sleepWithHeartbeats(ms: number, run: NightRun, heartbeatMs: numbe
       status: 'unattended',
       elapsedMs: now - Date.parse(run.startedAt),
       remainingMs: Math.max(0, Date.parse(run.endsAt) - now),
-    });
+    }, paths);
   }
 }
 
@@ -453,7 +494,8 @@ async function sleepWithHeartbeats(ms: number, run: NightRun, heartbeatMs: numbe
  * runs/omega-run.json and runs/logs/night-shift.jsonl.
  */
 export async function runNightShift(options: NightShiftOptions = {}): Promise<void> {
-  ensureDirs();
+  const paths = pathsFor(options.runsDir);
+  ensureDirs(paths);
   const hours = Number(process.env.NIGHT_SHIFT_HOURS ?? options.hours ?? DEFAULT_HOURS);
   const cyclePauseMs = Number(
     process.env.NIGHT_SHIFT_CYCLE_PAUSE_MS ?? options.cyclePauseMs ?? DEFAULT_CYCLE_PAUSE_MS,
@@ -462,12 +504,12 @@ export async function runNightShift(options: NightShiftOptions = {}): Promise<vo
     process.env.NIGHT_SHIFT_HEARTBEAT_MS ?? options.heartbeatMs ?? DEFAULT_HEARTBEAT_MS,
   );
 
-  const { run, resumed } = loadOrCreateRun(hours);
+  const { run, resumed } = loadOrCreateRun(hours, paths);
 
   if (resumed) {
     // Read the last persisted timestamp before writing the resume records, so
     // stoppedAt is the last event of the dead worker, not this log line.
-    const lastEventBeforeRestart = lastLogTimestamp();
+    const lastEventBeforeRestart = lastLogTimestamp(paths);
     logEvent('run.resumed', {
       runId: run.runId,
       startedAt: run.startedAt,
@@ -475,31 +517,31 @@ export async function runNightShift(options: NightShiftOptions = {}): Promise<vo
       targetHours: run.targetHours,
       iteration: run.iteration,
       message: 'previous worker stopped; continuing the same 6-hour window',
-    });
-    const saved = loadSavedCheckpoint(run);
+    }, paths);
+    const saved = loadSavedCheckpoint(run, paths);
     const resumedFrom = saved
       ? `Omega checkpoint ${saved.checkpoint.id} (next: ${saved.checkpoint.nextNodeIds.join(', ')})`
       : `start of cycle ${run.iteration + 1}`;
-    recordRecovery(run, resumedFrom, lastEventBeforeRestart);
+    recordRecovery(run, resumedFrom, lastEventBeforeRestart, paths);
     if (saved) {
       // Resume the interrupted cycle from its Omega checkpoint right away.
       try {
-        await runCycle(run);
+        await runCycle(run, paths);
       } catch (err) {
         logEvent('cycle.error', {
           runId: run.runId,
           cycle: run.iteration,
           error: (err as Error).message,
-        });
+        }, paths);
       }
-      saveRun(run);
+      saveRun(run, paths);
     }
   } else {
     // A new night run starts with fresh checkpoint state for this run id.
     const freshState = createInitialState(run.runId);
     freshState.startedAt = run.startedAt;
     freshState.lastStep = 'start';
-    saveCheckpoint(RUNS_DIR, freshState);
+    saveCheckpoint(paths.runsDir, freshState);
     logEvent('run.started', {
       runId: run.runId,
       startedAt: run.startedAt,
@@ -507,28 +549,28 @@ export async function runNightShift(options: NightShiftOptions = {}): Promise<vo
       targetHours: run.targetHours,
       model: 'omega AgentWorkflowRunner (tool steps)',
       message: 'unattended night shift started',
-    });
+    }, paths);
   }
 
   while (Date.now() < Date.parse(run.endsAt)) {
     run.iteration += 1;
-    saveRun(run);
+    saveRun(run, paths);
     logEvent('cycle.started', {
       runId: run.runId,
       cycle: run.iteration,
       elapsedMs: Date.now() - Date.parse(run.startedAt),
       remainingMs: Math.max(0, Date.parse(run.endsAt) - Date.now()),
-    });
+    }, paths);
     try {
-      await runCycle(run);
+      await runCycle(run, paths);
     } catch (err) {
       logEvent('cycle.error', {
         runId: run.runId,
         cycle: run.iteration,
         error: (err as Error).message,
-      });
+      }, paths);
     }
-    saveRun(run);
+    saveRun(run, paths);
 
     const remaining = Date.parse(run.endsAt) - Date.now();
     if (remaining <= 0) break;
@@ -538,14 +580,14 @@ export async function runNightShift(options: NightShiftOptions = {}): Promise<vo
       cycle: run.iteration,
       sleepMs: waitMs,
       nextCycleAt: new Date(Date.now() + waitMs).toISOString(),
-    });
-    await sleepWithHeartbeats(waitMs, run, heartbeatMs);
+    }, paths);
+    await sleepWithHeartbeats(waitMs, run, heartbeatMs, paths);
   }
 
   const completedAt = new Date().toISOString();
   run.status = 'completed';
   run.completedAt = completedAt;
-  saveRun(run);
+  saveRun(run, paths);
   logEvent('run.completed', {
     runId: run.runId,
     startedAt: run.startedAt,
@@ -554,5 +596,5 @@ export async function runNightShift(options: NightShiftOptions = {}): Promise<vo
     targetHours: run.targetHours,
     cycles: run.iteration,
     status: 'completed',
-  });
+  }, paths);
 }

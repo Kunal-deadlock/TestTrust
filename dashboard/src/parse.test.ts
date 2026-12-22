@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,12 +7,14 @@ import {
   deriveStage,
   flakeRates,
   formatHeadline,
+  parseDiagnosis,
   parseFix,
   parseHeadlineFromReport,
   parseJsonSafe,
   parseQueue,
   parseState,
   parseStepLog,
+  parseVerification,
 } from './parse.ts';
 import { loadSnapshot } from './snapshot.ts';
 
@@ -57,6 +59,21 @@ describe('parseState', () => {
 
   it('returns null for half-written state', () => {
     expect(parseState('{"runId":')).toBeNull();
+  });
+
+  it('defaults malformed optional collections and ignores non-object crash entries', () => {
+    const state = parseState(JSON.stringify({
+      crashLog: [null, { stoppedAt: 4, resumedAt: 3, resumedFrom: null }],
+      attempts: { bad: '2', good: 2 },
+      currentTestId: 7,
+      completedTests: ['valid', 2],
+    }));
+
+    expect(state?.crashLog).toEqual([{ stoppedAt: '', resumedAt: null, resumedFrom: null }]);
+    expect(state?.attempts).toEqual({ bad: 0, good: 2 });
+    expect(state?.currentTestId).toBeNull();
+    expect(state?.completedTests).toEqual(['valid']);
+    expect(parseState(JSON.stringify({ crashLog: {}, attempts: [] }))?.crashLog).toEqual([]);
   });
 });
 
@@ -130,6 +147,42 @@ describe('report helpers', () => {
     const fix = parseFix(JSON.stringify({ testId: 'n', testPath: 'src/n.test.ts', status: 'failed', attempts: 3, reason: 'no patch', filesChanged: [] }));
     expect(fix?.status).toBe('failed');
     expect(fix?.reason).toBe('no patch');
+  });
+
+  it('normalizes all fix statuses and rejects malformed diagnoses', () => {
+    expect(parseFix('null')).toBeNull();
+    expect(parseFix(JSON.stringify({ status: 'fixed', fixApplied: true }))?.status).toBe('fixed');
+    expect(parseFix(JSON.stringify({ status: 'skipped' }))?.status).toBe('skipped');
+    expect(parseFix(JSON.stringify({ status: 'unexpected', reason: 7 }))?.reason).toBeUndefined();
+    expect(parseDiagnosis('null')).toBeNull();
+    expect(parseDiagnosis(JSON.stringify({ evidence: ['one', 2] }))?.evidence).toEqual(['one']);
+  });
+
+  it('accepts legacy and agent verification shapes, including failed anti-cheat', () => {
+    expect(parseVerification('null')).toBeNull();
+    expect(parseVerification(JSON.stringify({
+      verdict: 'PASS',
+      repeats: { total: 4, failed: 1, passed: 3 },
+      antiCheat: null,
+    }))).toMatchObject({
+      verdict: 'PASS',
+      repeats: { total: 4, passed: 3, failed: 1 },
+      antiCheat: { ok: true, violations: [] },
+    });
+    expect(parseVerification(JSON.stringify({ passed: true, antiCheat: { ok: false, violations: ['skip'] } })))
+      .toMatchObject({ verdict: 'PASS', antiCheat: { ok: false, violations: ['skip'] } });
+    expect(parseVerification(JSON.stringify({ verdict: 'FAIL' }))?.verdict).toBe('FAIL');
+  });
+
+  it('derives merged, fix-applied, and detected stages from their independent signals', () => {
+    const passed = parseVerification(JSON.stringify({ passed: true }));
+    expect(deriveStage('n', { ...parseState('{}')!, lastStep: 'merged' }, undefined, undefined, passed ?? undefined))
+      .toBe('merged');
+    expect(deriveStage('n', null, undefined, {
+      testId: 'n', testPath: 'x', cause: '', fixApplied: true, filesChanged: [],
+      attempts: 1, status: 'skipped', fixedAt: '',
+    }, undefined)).toBe('fix-applied');
+    expect(deriveStage('n', null, undefined, undefined, undefined)).toBe('detected');
   });
 });
 
@@ -234,5 +287,97 @@ describe('loadSnapshot', () => {
     expect(snap.sonarGate.branch).toBe('demo-flaky');
     expect(snap.stepLog).toHaveLength(2);
     expect(snap.lastRunAt).toBe('2026-12-20T17:30:00.000Z');
+  });
+
+  it('handles malformed artifacts, fallback files, and Sonar conditions without touching runs/', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tt-edge-'));
+    mkdirSync(join(dir, 'state.json'));
+    writeFileSync(join(dir, 'queue.json'), '[]');
+    writeFileSync(join(dir, 'morning-report.md'), 'Suite flake rate: 10% -> 0%');
+    writeFileSync(join(dir, 'report.json'), JSON.stringify({ generatedAt: '2026-12-20T17:45:00.000Z' }));
+    writeFileSync(join(dir, 'sonar-gate.json'), JSON.stringify({
+      status: 'error',
+      projectKey: '',
+      conditions: ['passed', null, { actual: 80, threshold: 85 }],
+      openIssues: 'unknown',
+      generatedAt: '2026-12-20T17:50:00.000Z',
+      warning: 'Sonar endpoint timed out',
+    }));
+    mkdirSync(join(dir, 'diagnosis'));
+    writeFileSync(join(dir, 'diagnosis', 'bad.json'), 'not json');
+    writeFileSync(join(dir, 'diagnosis', 'empty.json'), '');
+    writeFileSync(join(dir, 'fixes'), 'not a directory');
+    mkdirSync(join(dir, 'verification'));
+    writeFileSync(join(dir, 'verification', 'v.json'), JSON.stringify({
+      testId: 'v',
+      testPath: 'src/v.test.ts',
+      antiCheat: { ok: false, violations: ['skip'] },
+      status: 'failed',
+    }));
+    mkdirSync(join(dir, 'logs'));
+    writeFileSync(join(dir, 'logs', 'detector.log'), '[t] detector fallback');
+
+    const snap = loadSnapshot({
+      runsDir: dir,
+      suiteSize: 50,
+      targetHours: 6,
+      nowMs: Date.parse('2026-12-20T18:00:00.000Z'),
+    });
+
+    expect(snap.state).toBeNull();
+    expect(snap.headline).toBe('Suite flake rate: 10% -> 0%');
+    expect(snap.stepLog).toEqual(['[t] detector fallback']);
+    expect(snap.sonarGate).toMatchObject({
+      status: 'ERROR',
+      conditions: ['passed', 'condition: actual=80 (threshold 85)'],
+      project: '—',
+      openIssues: null,
+      warning: 'Sonar endpoint timed out',
+    });
+    expect(snap.needsYou).toEqual([
+      { testPath: 'src/v.test.ts', message: 'anti-cheat violation: skip' },
+      { testPath: '—', message: 'quality gate ERROR; review failing conditions before merge' },
+    ]);
+    expect(snap.parseWarnings).toEqual(expect.arrayContaining([
+      expect.stringContaining('state.json:'),
+      'diagnosis/bad.json ignored (invalid JSON)',
+    ]));
+
+    writeFileSync(join(dir, 'sonar-gate.json'), JSON.stringify({
+      status: 'OK',
+      projectKey: 'project',
+      conditions: [''],
+      openIssues: 0,
+      generatedAt: 4,
+      warning: 'recovered',
+    }));
+    const okayGate = loadSnapshot({ runsDir: dir, suiteSize: 50, targetHours: 6, branch: 'main' });
+    expect(okayGate.sonarGate).toMatchObject({
+      status: 'OK',
+      project: 'project',
+      branch: 'main',
+      conditions: [],
+      openIssues: 0,
+      generatedAt: null,
+      warning: 'recovered',
+    });
+
+    writeFileSync(join(dir, 'sonar-gate.json'), JSON.stringify({ conditions: 'not-an-array' }));
+    const invalidConditions = loadSnapshot({ runsDir: dir, suiteSize: 50, targetHours: 6 });
+    expect(invalidConditions.sonarGate.conditions).toEqual([]);
+    expect(invalidConditions.sonarGate.status).toBe('UNKNOWN');
+  });
+
+  it('warns when an artifact directory cannot be inspected and Sonar JSON is invalid', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tt-broken-dir-'));
+    symlinkSync('diagnosis', join(dir, 'diagnosis'));
+    writeFileSync(join(dir, 'sonar-gate.json'), '{');
+
+    const snapshot = loadSnapshot({ runsDir: dir, suiteSize: 50, targetHours: 6 });
+
+    expect(snapshot.parseWarnings).toEqual(expect.arrayContaining([
+      expect.stringContaining('list '),
+      'sonar-gate.json ignored (invalid JSON)',
+    ]));
   });
 });

@@ -43,7 +43,7 @@ function log(line) {
   console.log(entry);
 }
 
-function readJson(file) {
+export function readJson(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
@@ -51,9 +51,9 @@ function readJson(file) {
   }
 }
 
-function readEvents() {
-  if (!existsSync(NIGHT_LOG)) return [];
-  return readFileSync(NIGHT_LOG, 'utf8')
+export function readEvents(file = NIGHT_LOG) {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, 'utf8')
     .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => {
@@ -70,7 +70,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitFor(predicate, timeoutMs, label) {
+export async function waitFor(predicate, timeoutMs, label) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     const value = await predicate();
@@ -93,9 +93,47 @@ function startWorker() {
   });
 }
 
-function exited(child) {
+export function exited(child) {
   if (child.exitCode !== null) return Promise.resolve({ code: child.exitCode, signal: null });
   return new Promise((resolve) => child.once('exit', (code, signal) => resolve({ code, signal })));
+}
+
+export function evaluateRecoveryEvidence(checkpointBefore, events, finalRun, state, runId) {
+  const runEvents = events.filter((event) => event.runId === runId);
+  const resumed = runEvents.find((event) => event.event === 'workflow.resumed');
+  const runResumed = runEvents.find((event) => event.event === 'run.resumed');
+  const completed = runEvents.find((event) => event.event === 'run.completed');
+  const crashEntry = Array.isArray(state?.crashLog)
+    ? state.crashLog.find(
+        (entry) =>
+          typeof entry.resumedFrom === 'string' &&
+          entry.resumedFrom.includes('Omega checkpoint') &&
+          entry.resumedFrom.includes(String(checkpointBefore.checkpoint.id)),
+      )
+    : null;
+
+  const resumedCycle = resumed?.cycle;
+  const finishedInResumedCycle = runEvents.filter(
+    (event) =>
+      event.event === 'omega.workflow.step.finished' &&
+      event.cycle === resumedCycle &&
+      event.ts > (resumed?.ts ?? ''),
+  );
+  const completedNodesBeforeCrash = checkpointBefore.checkpoint.completedNodeIds.filter(
+    (nodeId) => !['input', 'final'].includes(nodeId),
+  );
+  const repeatedCompletedNodes = completedNodesBeforeCrash.filter((nodeId) =>
+    finishedInResumedCycle.some((event) => event.nodeId === nodeId),
+  );
+
+  const checks = {
+    resumedFromCheckpoint: Boolean(resumed) && resumed.checkpointId === checkpointBefore.checkpoint.id,
+    recoveryLogged: Boolean(runResumed && crashEntry),
+    completedWorkNotRepeated: repeatedCompletedNodes.length === 0,
+    verifierFinishedAfterResume: finishedInResumedCycle.some((event) => event.nodeId === 'verifier'),
+    runCompleted: Boolean(completed) && finalRun?.status === 'completed' && finalRun?.runId === runId,
+  };
+  return { resumed, crashEntry, resumedCycle, finishedInResumedCycle, repeatedCompletedNodes, checks };
 }
 
 async function main() {
@@ -172,41 +210,10 @@ async function main() {
 
   // 5. Verify the recovery from genuine persisted evidence.
   const events = readEvents().filter((event) => event.runId === runId);
-  const resumed = events.find((event) => event.event === 'workflow.resumed');
-  const runResumed = events.find((event) => event.event === 'run.resumed');
-  const completed = events.find((event) => event.event === 'run.completed');
   const finalRun = readJson(RUN_FILE);
   const state = readJson(STATE_FILE);
-  const crashEntry = Array.isArray(state?.crashLog)
-    ? state.crashLog.find(
-        (entry) =>
-          typeof entry.resumedFrom === 'string' &&
-          entry.resumedFrom.includes('Omega checkpoint') &&
-          entry.resumedFrom.includes(String(checkpointBefore.checkpoint.id)),
-      )
-    : null;
-
-  const resumedCycle = resumed?.cycle;
-  const finishedInResumedCycle = events.filter(
-    (event) =>
-      event.event === 'omega.workflow.step.finished' &&
-      event.cycle === resumedCycle &&
-      event.ts > (resumed?.ts ?? ''),
-  );
-  const completedNodesBeforeCrash = checkpointBefore.checkpoint.completedNodeIds.filter(
-    (nodeId) => !['input', 'final'].includes(nodeId),
-  );
-  const repeatedCompletedNodes = completedNodesBeforeCrash.filter((nodeId) =>
-    finishedInResumedCycle.some((event) => event.nodeId === nodeId),
-  );
-
-  const checks = {
-    resumedFromCheckpoint: Boolean(resumed) && resumed.checkpointId === checkpointBefore.checkpoint.id,
-    recoveryLogged: Boolean(runResumed && crashEntry),
-    completedWorkNotRepeated: repeatedCompletedNodes.length === 0,
-    verifierFinishedAfterResume: finishedInResumedCycle.some((event) => event.nodeId === 'verifier'),
-    runCompleted: Boolean(completed) && finalRun?.status === 'completed' && finalRun?.runId === runId,
-  };
+  const { resumed, crashEntry, resumedCycle, finishedInResumedCycle, repeatedCompletedNodes, checks } =
+    evaluateRecoveryEvidence(checkpointBefore, events, finalRun, state, runId);
 
   log(`workflow.resumed event: ${resumed ? `checkpointId=${resumed.checkpointId} completed=[${resumed.completedNodes?.join(', ')}] next=[${resumed.nextNodes?.join(', ')}]` : 'MISSING'}`);
   log(`crashLog entry: ${crashEntry ? `stoppedAt=${crashEntry.stoppedAt} resumedAt=${crashEntry.resumedAt} resumedFrom=${crashEntry.resumedFrom}` : 'MISSING'}`);
@@ -237,7 +244,9 @@ async function main() {
   process.exit(passed ? 0 : 1);
 }
 
-main().catch((err) => {
-  log(`pull-the-plug test error: ${err.message}`);
-  process.exit(1);
-});
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch((err) => {
+    log(`pull-the-plug test error: ${err.message}`);
+    process.exit(1);
+  });
+}

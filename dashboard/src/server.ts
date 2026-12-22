@@ -95,8 +95,23 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
 }
 
 const port = Number.parseInt(env('PORT', '8787'), 10);
-createServer(handle).listen(port, () => {
-  process.stdout.write(`TestTrust dashboard (read-only) http://127.0.0.1:${port}\n`);
-  process.stdout.write(`Live data: GET /api/snapshot\n`);
-  process.stdout.write(`Reads RUNS_DIR=${options().runsDir} — never writes.\n`);
-});
+
+export function createDashboardServer() {
+  return createServer(handle);
+}
+
+export function startDashboardServer(listenPort = port) {
+  const server = createDashboardServer();
+  server.listen(listenPort, () => {
+    process.stdout.write(`TestTrust dashboard (read-only) http://127.0.0.1:${listenPort}\n`);
+    process.stdout.write(`Live data: GET /api/snapshot\n`);
+    process.stdout.write(`Reads RUNS_DIR=${options().runsDir} — never writes.\n`);
+  });
+  return server;
+}
+
+const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
+const argvFile = process.argv[1];
+if (argvFile && (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/'))) {
+  startDashboardServer();
+}

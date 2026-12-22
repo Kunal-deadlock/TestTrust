@@ -28,4 +28,23 @@ describe('AsyncQueue', () => {
   it('starts with empty queue', () => {
     expect(queue).toBeDefined();
   });
+
+  it('logs a failed task and continues queued work on the next enqueue', async () => {
+    const failedTask = new Error('task failed');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const results: string[] = [];
+
+    queue.enqueue(async () => {
+      throw failedTask;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    queue.enqueue(async () => {
+      results.push('recovered');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(error).toHaveBeenCalledWith('AsyncQueue task failed:', failedTask);
+    expect(results).toEqual(['recovered']);
+    error.mockRestore();
+  });
 });
