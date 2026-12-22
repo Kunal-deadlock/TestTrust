@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { loadCheckpoint, saveCheckpoint } from '../lib/checkpoint';
 
@@ -14,7 +15,7 @@ const MAX_ATTEMPTS = 3;
 const VERIFY_REPEATS = 3;
 
 /** Resolve an existing TypeScript file inside target-app; null for anything else. */
-function safeTargetFile(relPath: string): string | null {
+export function safeTargetFile(relPath: string): string | null {
   if (!relPath || relPath.includes('\0') || relPath.includes('..')) return null;
   if (!/^[A-Za-z0-9_./-]+\.ts$/.test(relPath)) return null;
   const full = resolve(TARGET_APP, relPath);
@@ -88,7 +89,7 @@ function localImportedFiles(testPath: string, testSource: string): Record<string
   return out;
 }
 
-function buildTirionPrompt(diagnosis: Diagnosis, testSource: string, sourceFiles: Record<string, string>): string {
+export function buildTirionPrompt(diagnosis: Diagnosis, testSource: string, sourceFiles: Record<string, string>): string {
   const sourceList = Object.entries(sourceFiles)
     .map(([path, content]) => `### File: ${path}\n\`\`\`typescript\n${content}\n\`\`\``)
     .join('\n\n');
@@ -122,14 +123,47 @@ HARD RULES:
 `;
 }
 
-function extractFileBlocks(output: string): Record<string, string> {
+export function extractFileBlocks(output: string): Record<string, string> {
   const files: Record<string, string> = {};
-  const re = /===\s*FILE:\s*(.+?)\s*===\r?\n([\s\S]*?)\r?\n?===\s*END FILE\s*===/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(output)) !== null) {
-    const rel = m[1].trim().replace(/^target-app[\\/]+/, '').replace(/^\.?[\\/]+/, '').replace(/[\\/]+/g, '/');
-    const content = m[2].replace(/^\s*```[a-zA-Z]*\r?\n/, '').replace(/\r?\n```\s*$/, '').replace(/\r\n/g, '\n');
-    files[rel] = content;
+  const lines = output.replace(/\r\n/g, '\n').split('\n');
+  let name: string | null = null;
+  let body: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (name === null) {
+      if (trimmed.startsWith('===') && trimmed.endsWith('===')) {
+        const inner = trimmed.slice(3, -3).trim();
+        if (inner.startsWith('FILE:')) {
+          const rel = inner
+            .slice(5)
+            .trim()
+            .replace(/^target-app[\\/]+/, '')
+            .replace(/^\.?[\\/]+/, '')
+            .replace(/[\\/]+/g, '/');
+          if (rel) {
+            name = rel;
+            body = [];
+          }
+        }
+      }
+      continue;
+    }
+    if (trimmed === '=== END FILE ===') {
+      let content = body.join('\n');
+      if (content.startsWith('```')) {
+        const nl = content.indexOf('\n');
+        content = nl === -1 ? '' : content.slice(nl + 1);
+      }
+      const endFence = content.lastIndexOf('```');
+      if (endFence !== -1 && content.slice(endFence + 3).trim() === '') {
+        content = content.slice(0, endFence).replace(/\n$/, '');
+      }
+      files[name] = content;
+      name = null;
+      body = [];
+      continue;
+    }
+    body.push(line);
   }
   return files;
 }
@@ -145,11 +179,29 @@ function writeFiles(files: Record<string, string>): void {
   }
 }
 
-function callTirion(prompt: string): string {
+export function tirionBinary(): string {
+  const override = process.env.TIRION_BIN;
+  if (override) return override;
+  const home = homedir();
+  if (process.platform === 'win32') return join(home, 'AppData', 'Local', 'Programs', 'tirion', 'tirion.exe');
+  return join(home, '.local', 'bin', 'tirion');
+}
+
+export function callTirion(prompt: string): string {
   const result = spawnSync(
-    'tirion',
+    tirionBinary(),
     ['--prompt', '-', '--mode', 'build', '--access', 'workspace', '--format', 'text', '-q'],
-    { cwd: ROOT, input: prompt, encoding: 'utf8', timeout: 300000, maxBuffer: 20 * 1024 * 1024 },
+    {
+      cwd: ROOT,
+      input: prompt,
+      encoding: 'utf8',
+      timeout: 300000,
+      maxBuffer: 20 * 1024 * 1024,
+      env: {
+        ...process.env,
+        PATH: '/usr/local/bin:/usr/bin:/bin;C:\\Windows\\System32;C:\\Program Files\\Git\\cmd',
+      },
+    },
   );
   if (result.error) return result.error.message;
   return (result.stdout || '').trim() || (result.stderr || '').trim();
