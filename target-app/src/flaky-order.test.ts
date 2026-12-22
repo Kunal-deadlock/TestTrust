@@ -10,6 +10,7 @@ let globalFlag: boolean | null = null;
 describe('flaky test order (seeded)', () => {
   it('sets the global flag (Test A)', () => {
     globalFlag = true;
+    expect(globalFlag).toBe(true);
   });
 
   it('reads the global flag set by Test A (flaky - order dependent)', () => {

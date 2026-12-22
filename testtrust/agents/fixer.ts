@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-import { loadCheckpoint, saveCheckpoint, recordCrash, recordResume } from '../lib/checkpoint';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { loadCheckpoint, saveCheckpoint } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
@@ -9,8 +9,19 @@ const DIAGNOSIS_DIR = join(RUNS_DIR, 'diagnosis');
 const FIXES_DIR = join(RUNS_DIR, 'fixes');
 const TARGET_APP = join(ROOT, 'target-app');
 const SRC_DIR = join(TARGET_APP, 'src');
+const VITEST_BIN = join(TARGET_APP, 'node_modules', 'vitest', 'vitest.mjs');
 const MAX_ATTEMPTS = 3;
 const VERIFY_REPEATS = 3;
+
+/** Resolve an existing TypeScript file inside target-app; null for anything else. */
+function safeTargetFile(relPath: string): string | null {
+  if (!relPath || relPath.includes('\0') || relPath.includes('..')) return null;
+  if (!/^[A-Za-z0-9_./-]+\.ts$/.test(relPath)) return null;
+  const full = resolve(TARGET_APP, relPath);
+  const inside = relative(TARGET_APP, full);
+  if (!inside || inside.startsWith('..') || isAbsolute(inside)) return null;
+  return full;
+}
 
 interface Diagnosis {
   testId: string;
@@ -125,9 +136,9 @@ function extractFileBlocks(output: string): Record<string, string> {
 
 function writeFiles(files: Record<string, string>): void {
   for (const [rel, content] of Object.entries(files)) {
-    if (!rel || rel.includes('..')) continue;
-    const fullPath = join(TARGET_APP, rel);
-    if (existsSync(fullPath) && readFileSafe(fullPath) !== content) {
+    const fullPath = safeTargetFile(rel);
+    if (!fullPath || !existsSync(fullPath)) continue;
+    if (readFileSafe(fullPath) !== content) {
       writeFileSync(fullPath, content);
       log(`Wrote ${rel}`);
     }
@@ -145,12 +156,17 @@ function callTirion(prompt: string): string {
 }
 
 function verifyTest(testPath: string): boolean {
+  const safePath = safeTargetFile(testPath);
+  if (!safePath) {
+    log(`Refusing to verify a path outside target-app: ${testPath}`);
+    return false;
+  }
+  const relPath = relative(TARGET_APP, safePath).split(sep).join('/');
   for (let i = 0; i < VERIFY_REPEATS; i++) {
-    const r = spawnSync('npx', ['vitest', 'run', testPath, '--reporter=dot'], {
+    const r = spawnSync(process.execPath, [VITEST_BIN, 'run', relPath, '--reporter=dot'], {
       cwd: TARGET_APP,
       encoding: 'utf8',
       timeout: 120000,
-      shell: true,
     });
     if (r.status !== 0) return false;
   }
@@ -253,7 +269,6 @@ export async function fixTest(diagnosis: Diagnosis): Promise<FixResult> {
   newState.lastStep = 'fix';
   newState.currentTestId = diagnosis.testId;
   saveCheckpoint(RUNS_DIR, newState);
-  recordResume(RUNS_DIR, new Date().toISOString(), `fix step of ${diagnosis.testPath}`);
 
   log(`Fix ${result.status} for ${diagnosis.testPath} after ${result.attempts} attempt(s)`);
   return result;

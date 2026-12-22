@@ -1195,25 +1195,25 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
 
   function pct(n){
     var v = Number(n);
-    return (isFinite(v) ? v * 100 : 0).toFixed(1) + '%';
+    return (Number.isFinite(v) ? v * 100 : 0).toFixed(1) + '%';
   }
 
   function fmtTime(iso){
     if(!iso) return '—';
     var d = new Date(iso);
-    if(isNaN(d.getTime())) return String(iso);
+    if(Number.isNaN(d.getTime())) return String(iso);
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 
   function fmtDateTime(iso){
     if(!iso) return '—';
     var d = new Date(iso);
-    if(isNaN(d.getTime())) return String(iso);
+    if(Number.isNaN(d.getTime())) return String(iso);
     return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
   function fmtDur(ms){
-    if(!isFinite(ms) || ms < 0) return '0m';
+    if(!Number.isFinite(ms) || ms < 0) return '0m';
     var mins = Math.floor(ms / 60000);
     var h = Math.floor(mins / 60);
     var m = mins % 60;
@@ -1223,7 +1223,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
 
   function fmtGap(a, b){
     var t1 = Date.parse(a), t2 = Date.parse(b);
-    if(!isFinite(t1) || !isFinite(t2) || t2 < t1) return '';
+    if(!Number.isFinite(t1) || !Number.isFinite(t2) || t2 < t1) return '';
     var s = Math.round((t2 - t1) / 1000);
     if(s < 60) return s + 's';
     return Math.floor(s / 60) + 'm ' + (s % 60) + 's';
@@ -1484,7 +1484,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     line.setAttribute('d', afterD);
     var len = 0;
     try { len = line.getTotalLength(); } catch(e){ len = 1000; }
-    if(!isFinite(len) || len <= 0) len = 1000;
+    if(!Number.isFinite(len) || len <= 0) len = 1000;
     line.style.strokeDasharray = String(len);
     line.style.setProperty('--len', String(len));
     line.classList.remove('shimmer');
@@ -1672,12 +1672,20 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     }
     var recent = lines.slice(-300);
     box.innerHTML = recent.map(function(line){
-      var m = line.match(/^\[([^\]]+)\]\s*(.*)$/);
       var ts = null, rest = line;
-      if(m){ ts = m[1]; rest = m[2]; }
-      var t = rest.match(/^\[([a-zA-Z0-9_-]+)\]\s*(.*)$/);
+      if(line.charAt(0) === '['){
+        var close = line.indexOf(']');
+        if(close > 1){ ts = line.slice(1, close); rest = line.slice(close + 1).trimStart(); }
+      }
       var tag = null, msg = rest;
-      if(t){ tag = t[1]; msg = t[2]; }
+      if(rest.charAt(0) === '['){
+        var tagClose = rest.indexOf(']');
+        var candidate = tagClose > 1 ? rest.slice(1, tagClose) : '';
+        if(/^[A-Za-z0-9_-]+$/.test(candidate)){
+          tag = candidate;
+          msg = rest.slice(tagClose + 1).trimStart();
+        }
+      }
       var tsShort = ts ? fmtTime(ts) : null;
       var tsTitle = ts ? ' title="' + esc(ts) + '"' : '';
       if(tag){

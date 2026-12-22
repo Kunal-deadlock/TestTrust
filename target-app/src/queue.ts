@@ -8,7 +8,10 @@ export class AsyncQueue {
   enqueue(task: Task): void {
     if (this.settled) throw new Error('Queue is settled');
     this.queue.push(task);
-    this.process();
+    this.process().catch((err) => {
+      this.running = false;
+      console.error('AsyncQueue task failed:', err);
+    });
   }
 
   private async process(): Promise<void> {

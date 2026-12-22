@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadCheckpoint, saveCheckpoint, createInitialState, recordCrash, recordResume } from '../lib/checkpoint';
+import { loadCheckpoint, saveCheckpoint, createInitialState, recordResume } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
@@ -58,16 +58,27 @@ function stripAnsi(text: string): string {
 
 function parseVitestOutput(raw: string, repeat: number): TestResult[] {
   const results: TestResult[] = [];
-  const lineRe = new RegExp(
-    `^\\s*([${PASS_MARK}${FAIL_MARK}])\\s+(.+?)\\s+>\\s+(.+?)(?:\\s+\\d+(?:\\.\\d+)?\\s*m?s)?\\s*$`,
-  );
-  for (const line of stripAnsi(raw).split(/\r?\n/)) {
-    const match = line.match(lineRe);
-    if (!match) continue;
+  for (const rawLine of stripAnsi(raw).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line.length < 4) continue;
+    const mark = line[0];
+    if (mark !== PASS_MARK && mark !== FAIL_MARK) continue;
+    const rest = line.slice(1).trimStart();
+    const sep = rest.indexOf(' > ');
+    if (sep <= 0) continue;
+    const testPath = rest.slice(0, sep).trim();
+    let testName = rest.slice(sep + 3).trim();
+    // Vitest verbose lines end with the duration, e.g. "12ms" or "0.5s".
+    const space = testName.lastIndexOf(' ');
+    if (space > 0) {
+      const tail = testName.slice(space + 1);
+      if (/^\d+(?:\.\d+)?m?s$/.test(tail)) testName = testName.slice(0, space).trim();
+    }
+    if (!testPath || !testName) continue;
     results.push({
-      testPath: match[2],
-      testName: match[3],
-      pass: match[1] === PASS_MARK,
+      testPath,
+      testName,
+      pass: mark === PASS_MARK,
       runId: repeat,
     });
   }
@@ -143,11 +154,14 @@ export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<Queue
   const runId = Date.now().toString();
   log(`Starting detection run ${runId} with ${repeats} repeats`);
 
-  // Record crash recovery if a previous run was interrupted mid-step.
+  // If the previous run was interrupted mid-step, close its crash entry.
   const state = loadCheckpoint(RUNS_DIR);
-  if (state && state.crashLog.length > 0 && !state.crashLog[state.crashLog.length - 1].resumedAt) {
-    recordCrash(RUNS_DIR, new Date().toISOString());
-    log(`Recovery: previous run stopped at ${state.lastStep}, resuming`);
+  if (state && state.crashLog.length > 0) {
+    const lastCrash = state.crashLog[state.crashLog.length - 1];
+    if (!lastCrash.resumedAt) {
+      recordResume(RUNS_DIR, new Date().toISOString(), `recovery before detect (last step: ${state.lastStep})`);
+      log(`Recovery: resumed from the last saved step (${state.lastStep})`);
+    }
   }
 
   // Always scan fresh: the queue is rebuilt from this run's results.
@@ -172,13 +186,13 @@ export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<Queue
   }
   saveQueue(queueItems);
 
-  // Update checkpoint
+  // Update checkpoint, keeping any crash log and completed work intact.
   const newState = state ?? createInitialState(runId);
   newState.runId = runId;
   newState.lastStep = 'detect';
+  newState.currentStep = 'detected';
   newState.completedTests = queueItems.map((q) => q.testId);
   saveCheckpoint(RUNS_DIR, newState);
-  recordResume(RUNS_DIR, new Date().toISOString(), 'detect step');
 
   log(
     `Detection complete: ${allTestResults.length} test executions parsed across ${repeats} runs; ` +
@@ -197,7 +211,7 @@ export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<Queue
 const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
 const argvFile = process.argv[1];
 if (argvFile && (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/'))) {
-  const repeats = parseInt(process.argv[2] || String(DEFAULT_REPEATS), 10);
+  const repeats = Number.parseInt(process.argv[2] || String(DEFAULT_REPEATS), 10);
   detectFlakyTests(repeats).catch((err) => {
     log(`Detector failed: ${(err as Error).message}`);
     process.exit(1);

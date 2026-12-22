@@ -48,15 +48,34 @@ function writeSchedule(sched: Schedule): void {
   writeFileSync(SCHEDULE_FILE, JSON.stringify(sched, null, 2));
 }
 
+function resolveOmegaCli(): string | null {
+  const appData = process.env.APPDATA;
+  const candidates = [
+    appData ? join(appData, 'npm', 'node_modules', '@future-agi', 'omega', 'omega-launch.cjs') : '',
+    join(ROOT, 'testtrust', 'node_modules', '@future-agi', 'omega', 'omega-launch.cjs'),
+  ].filter((candidate) => candidate.length > 0);
+  for (const candidate of candidates) if (existsSync(candidate)) return candidate;
+  return null;
+}
+
 function omega(args: string[]): { status: number; stdout: string; stderr: string } {
-  // Use the globally installed Omega CLI (`npm install -g @future-agi/omega`).
-  const run = spawnSync('omega', args, {
+  // Use the globally installed Omega CLI (`npm install -g @future-agi/omega`) via
+  // Node directly: no shell, so arguments cannot be interpreted as commands.
+  const cli = resolveOmegaCli();
+  if (!cli) {
+    return {
+      status: 127,
+      stdout: '',
+      stderr: 'Omega CLI not found. Install it with: npm install -g @future-agi/omega',
+    };
+  }
+  const run = spawnSync(process.execPath, [cli, ...args], {
     cwd: ROOT,
     encoding: 'utf8',
     timeout: 120000,
-    shell: process.platform === 'win32',
   });
-  return { status: run.status ?? 0, stdout: run.stdout as string, stderr: run.stderr as string };
+  const stderr = run.error ? run.error.message : String(run.stderr ?? '');
+  return { status: run.status ?? 0, stdout: String(run.stdout ?? ''), stderr };
 }
 
 /**
@@ -73,7 +92,14 @@ function scheduleDue(now?: string): boolean {
     '--input-template', 'Run the TestTrust flaky-test hunt for {epochId}.',
     '--json',
   ];
-  if (now) args.push('--now', now);
+  if (now) {
+    // Accept only an ISO-8601 timestamp; anything else is ignored.
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(now)) {
+      log(`Ignoring invalid --now value: ${now}`);
+      return false;
+    }
+    args.push('--now', now);
+  }
 
   const result = omega(args);
   if (result.status !== 0) {
@@ -140,34 +166,9 @@ export function tick(now?: string): void {
  */
 export async function runSixHour(): Promise<void> {
   ensureDirs();
-  const endAt = Date.now() + 6 * 60 * 60 * 1000;
-  let iteration = 0;
-
-  log('Starting 6-hour unattended TestTrust run');
-  const { TestTrustTeam } = await import('./team');
-  const team = new TestTrustTeam();
-
-  while (Date.now() < endAt) {
-    iteration++;
-    const started = new Date().toISOString();
-    log(`--- Iteration ${iteration} started at ${started} ---`);
-
-    try {
-      await team.runNight();
-    } catch (err) {
-      log(`Iteration ${iteration} failed: ${(err as Error).message}`);
-    }
-
-    const remainingMs = endAt - Date.now();
-    if (remainingMs <= 0) break;
-
-    // Sleep between iterations (15 minutes, like cron tick)
-    const sleepMs = Math.min(15 * 60 * 1000, remainingMs);
-    log(`Sleeping ${sleepMs / 1000}s until next iteration`);
-    await new Promise((r) => setTimeout(r, sleepMs));
-  }
-
-  log('6-hour run complete');
+  log('Starting 6-hour unattended TestTrust run (Omega workflow)');
+  const { runNightShift } = await import('./lib/night-shift');
+  await runNightShift();
   generateFinalReport();
 }
 

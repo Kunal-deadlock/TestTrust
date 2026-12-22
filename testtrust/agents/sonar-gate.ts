@@ -7,6 +7,14 @@ const HOST = process.env.SONAR_HOST_URL || 'https://sonarcloud.io';
 const TOKEN = process.env.SONAR_TOKEN || '';
 const STRICT = process.argv.includes('--strict');
 
+export interface SonarGateOutcome {
+  status: string;
+  passed: boolean;
+  openIssues: number;
+  projectKey: string | null;
+  exitCode: number;
+}
+
 function log(msg: string): void {
   process.stdout.write(`[sonar-gate] ${msg}\n`);
 }
@@ -36,7 +44,8 @@ function readProps(path: string): Record<string, string> {
 async function getJson(path: string): Promise<any> {
   let res: Response;
   try {
-    res = await fetch(`${HOST}${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    const headers: Record<string, string> = TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {};
+    res = await fetch(`${HOST}${path}`, { headers });
   } catch (err) {
     throw new Error(`network error for ${path}: ${(err as Error).message}`);
   }
@@ -47,24 +56,27 @@ async function getJson(path: string): Promise<any> {
   return res.json();
 }
 
-async function main(): Promise<void> {
+/**
+ * Read the real SonarQube Cloud quality gate and open issue count, write
+ * runs/sonar-gate.json and return the outcome. The CLI wrapper below maps the
+ * outcome to the process exit code.
+ */
+export async function runSonarGate(): Promise<SonarGateOutcome> {
   const propsPath = findProps();
   if (!propsPath) {
     log('No sonar-project.properties found; nothing to gate.');
-    if (STRICT) process.exit(1);
-    return;
+    return { status: 'NO_CONFIG', passed: false, openIssues: 0, projectKey: null, exitCode: STRICT ? 1 : 0 };
   }
   const props = readProps(propsPath);
   const projectKey = props['sonar.projectKey'];
   if (!projectKey) {
     log('sonar.projectKey missing in properties.');
-    if (STRICT) process.exit(1);
-    return;
+    return { status: 'NO_CONFIG', passed: false, openIssues: 0, projectKey: null, exitCode: STRICT ? 1 : 0 };
   }
   if (!TOKEN) {
-    log('SONAR_TOKEN not set. Set it, or run without --strict to skip.');
-    if (STRICT) process.exit(1);
-    return;
+    // SonarQube Cloud allows read-only API access to public projects. The gate
+    // and issue count below are still the real project values.
+    log('SONAR_TOKEN not set; reading the public project with the unauthenticated SonarCloud API.');
   }
 
   log(`Project: ${projectKey}`);
@@ -116,6 +128,7 @@ async function main(): Promise<void> {
   const result = {
     generatedAt: new Date().toISOString(),
     projectKey,
+    authMode: TOKEN ? 'token' : 'public',
     status,
     passed: status === 'OK',
     blocking: status === 'OK' || status === 'NONE' || !gateError,
@@ -136,23 +149,31 @@ async function main(): Promise<void> {
     log(`Could not write sonar-gate.json: ${(err as Error).message}`);
   }
 
+  let exitCode = 1;
   if (status === 'OK') {
     log(`GATE PASSED (open issues: ${openIssues})`);
-    process.exit(0);
-  }
-  if (status === 'NONE') {
+    exitCode = 0;
+  } else if (status === 'NONE') {
     log(`GATE WARNING: status NONE (no gate assigned, non-blocking; open issues: ${openIssues})`);
-    process.exit(0);
-  }
-  if (gateError && !STRICT) {
+    exitCode = 0;
+  } else if (gateError && !STRICT) {
     log(`Gate unavailable (non-strict): ${gateError}`);
-    process.exit(0);
+    exitCode = 0;
+  } else {
+    log(`GATE STATUS ${status} (open issues: ${openIssues})`);
+    exitCode = 1;
   }
-  log(`GATE STATUS ${status} (open issues: ${openIssues})`);
-  process.exit(1);
+
+  return { status, passed: status === 'OK', openIssues, projectKey, exitCode };
 }
 
-main().catch((err) => {
-  log(`Sonar gate failed gracefully: ${(err as Error)?.message ?? String(err)}`);
-  process.exit(STRICT ? 1 : 0);
-});
+const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
+const argvFile = process.argv[1];
+if (mainFile === argvFile || mainFile === argvFile?.replace(/\\/g, '/')) {
+  runSonarGate()
+    .then((outcome) => process.exit(outcome.exitCode))
+    .catch((err) => {
+      log(`Sonar gate failed gracefully: ${(err as Error)?.message ?? String(err)}`);
+      process.exit(STRICT ? 1 : 0);
+    });
+}

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { loadCheckpoint, saveCheckpoint, recordResume } from '../lib/checkpoint';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { loadCheckpoint, saveCheckpoint } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
@@ -9,7 +9,24 @@ const DIAGNOSIS_DIR = join(RUNS_DIR, 'diagnosis');
 const FIXES_DIR = join(RUNS_DIR, 'fixes');
 const VERIFY_DIR = join(RUNS_DIR, 'verification');
 const TARGET_APP = join(ROOT, 'target-app');
+const VITEST_BIN = join(TARGET_APP, 'node_modules', 'vitest', 'vitest.mjs');
 const REPEATS = 5;
+
+/** Resolve a path inside target-app; returns null for anything outside it. */
+function safeTargetPath(relPath: string): string | null {
+  if (!relPath || relPath.includes('\0')) return null;
+  const full = resolve(TARGET_APP, relPath);
+  const inside = relative(TARGET_APP, full);
+  if (!inside || inside.startsWith('..') || isAbsolute(inside)) return null;
+  return full;
+}
+
+/** Normalize a repo-relative path for git, or null when it escapes target-app. */
+function safeRelativePath(relPath: string): string | null {
+  const full = safeTargetPath(relPath);
+  if (!full) return null;
+  return relative(TARGET_APP, full).split(sep).join('/');
+}
 
 interface Diagnosis {
   testId: string;
@@ -53,11 +70,15 @@ function log(msg: string): void {
 
 function runTest(testPath: string): { passed: boolean; output: string } {
   try {
-    const r = spawnSync('npx', ['vitest', 'run', testPath, '--reporter=dot'], {
+    const safePath = safeRelativePath(testPath);
+    if (!safePath) {
+      log(`Refusing to run vitest outside target-app: ${testPath}`);
+      return { passed: false, output: '' };
+    }
+    const r = spawnSync(process.execPath, [VITEST_BIN, 'run', safePath, '--reporter=dot'], {
       cwd: TARGET_APP,
       encoding: 'utf8',
       timeout: 120000,
-      shell: true,
     });
     const output = `${r.stdout || ''}\n${r.stderr || ''}`.trim();
     if (r.error) {
@@ -78,13 +99,14 @@ function runTest(testPath: string): { passed: boolean; output: string } {
  */
 function antiCheat(source: string): string[] {
   const v: string[] = [];
-  if (/\.skip\s*\(/.test(source)) v.push('.skip() used');
-  if (/\.todo\s*\(/.test(source)) v.push('.todo() used');
-  if (/\bxit\s*\(/.test(source) || /\bxdescribe\s*\(/.test(source)) v.push('xit/xdescribe used');
-  if (/expect\s*\(\s*true\s*\)\s*\.toBe\s*\(\s*true\s*\)/.test(source)) v.push('trivial true===true assertion');
-  if (/expect\s*\(\s*1\s*\)\s*\.toBe\s*\(\s*1\s*\)/.test(source)) v.push('trivial 1===1 assertion');
-  if ((source.match(/\bit\s*\(/g) || []).length === 0) v.push('no it() tests remain');
-  if ((source.match(/\bexpect\s*\(/g) || []).length === 0) v.push('no expect() assertions remain');
+  const compact = source.replace(/\s+/g, '');
+  if (compact.includes('.skip(')) v.push('.skip() used');
+  if (compact.includes('.todo(')) v.push('.todo() used');
+  if (/\bxit\(/.test(compact) || /\bxdescribe\(/.test(compact)) v.push('xit/xdescribe used');
+  if (compact.includes('expect(true).toBe(true)')) v.push('trivial true===true assertion');
+  if (compact.includes('expect(1).toBe(1)')) v.push('trivial 1===1 assertion');
+  if ((compact.match(/\bit\(/g) || []).length === 0) v.push('no it() tests remain');
+  if ((compact.match(/\bexpect\(/g) || []).length === 0) v.push('no expect() assertions remain');
   return v;
 }
 
@@ -96,14 +118,19 @@ function antiCheat(source: string): string[] {
 function rollback(files: string[]): void {
   for (const f of files) {
     try {
-      const r = spawnSync('git', ['-C', TARGET_APP, 'checkout', '--', f], { encoding: 'utf8' });
+      const safeFile = safeRelativePath(f);
+      if (!safeFile) {
+        log(`WARNING: refusing git rollback outside target-app: ${f}`);
+        continue;
+      }
+      const r = spawnSync('git', ['-C', TARGET_APP, 'checkout', '--', safeFile], { encoding: 'utf8' });
       if (r.error || r.status !== 0) {
         log(
-          `WARNING: git rollback failed for ${f}: ` +
+                      `WARNING: git rollback failed for ${safeFile}: ` +
             `${r.error?.message || (r.stderr || '').trim() || `exit ${r.status}`}`,
         );
       } else {
-        log(`Rolled back ${f}`);
+        log(`Rolled back ${safeFile}`);
       }
     } catch (err) {
       log(`WARNING: git rollback threw for ${f}: ${(err as Error).message}`);
@@ -113,10 +140,10 @@ function rollback(files: string[]): void {
 
 export async function verifyFix(diagnosis: Diagnosis, fix: FixResult): Promise<VerificationResult> {
   const testPath = diagnosis.testPath;
-  const absPath = join(TARGET_APP, testPath);
+  const absPath = safeTargetPath(testPath);
 
-  if (!existsSync(absPath)) {
-    return failedResult(diagnosis, 'test file missing');
+  if (!absPath || !existsSync(absPath)) {
+    return failedResult(diagnosis, 'test file missing or outside target-app');
   }
 
   const source = readFileSync(absPath, 'utf8');
@@ -206,10 +233,11 @@ export async function verifyAll(): Promise<VerificationResult[]> {
   const state = loadCheckpoint(RUNS_DIR);
   if (state) {
     state.lastStep = 'verify';
+    state.currentStep = 'verified';
+    state.currentTestId = null;
     state.updatedAt = new Date().toISOString();
     saveCheckpoint(RUNS_DIR, state);
   }
-  recordResume(RUNS_DIR, new Date().toISOString(), 'verify step');
 
   return results;
 }

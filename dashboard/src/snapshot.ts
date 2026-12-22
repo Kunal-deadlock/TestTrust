@@ -192,7 +192,7 @@ export function loadSnapshot(options: LoadOptions): Snapshot {
     });
   }
 
-  const started = state?.startedAt ? Date.parse(state.startedAt) : NaN;
+  const started = state?.startedAt ? Date.parse(state.startedAt) : Number.NaN;
   const elapsedMs = Number.isFinite(started) ? Math.max(0, nowMs - started) : 0;
 
   const lastRunAt = latestIso([
