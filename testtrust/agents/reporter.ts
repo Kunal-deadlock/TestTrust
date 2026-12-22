@@ -3,10 +3,6 @@ import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
-const DIAGNOSIS_DIR = join(RUNS_DIR, 'diagnosis');
-const FIXES_DIR = join(RUNS_DIR, 'fixes');
-const VERIFY_DIR = join(RUNS_DIR, 'verification');
-const SONAR_FILE = join(RUNS_DIR, 'sonar-gate.json');
 const SUITE_SIZE = 50;
 
 function log(msg: string): void {
@@ -35,10 +31,10 @@ function readDirJson(dir: string): Record<string, any> {
   return map;
 }
 
-function readSonar(): any | null {
-  if (!existsSync(SONAR_FILE)) return null;
+function readSonar(sonarFile: string): any | null {
+  if (!existsSync(sonarFile)) return null;
   try {
-    return JSON.parse(readFileSync(SONAR_FILE, 'utf8'));
+    return JSON.parse(readFileSync(sonarFile, 'utf8'));
   } catch (err) {
     log(`Could not parse sonar-gate.json: ${(err as Error).message}`);
     return null;
@@ -49,11 +45,16 @@ function readSonar(): any | null {
  * Build and write runs/report.json and runs/report.md, then return the
  * Markdown as a string. Always writes both files.
  */
-export function generateMorningReport(): string {
-  const diagnoses = readDirJson(DIAGNOSIS_DIR);
-  const fixes = readDirJson(FIXES_DIR);
-  const verifications = readDirJson(VERIFY_DIR);
-  const sonar = readSonar();
+export function generateMorningReport(runsDir = RUNS_DIR): string {
+  const diagnosisDir = join(runsDir, 'diagnosis');
+  const fixesDir = join(runsDir, 'fixes');
+  const verifyDir = join(runsDir, 'verification');
+  const sonarFile = join(runsDir, 'sonar-gate.json');
+
+  const diagnoses = readDirJson(diagnosisDir);
+  const fixes = readDirJson(fixesDir);
+  const verifications = readDirJson(verifyDir);
+  const sonar = readSonar(sonarFile);
 
   const ids = new Set([...Object.keys(diagnoses), ...Object.keys(fixes), ...Object.keys(verifications)]);
 
@@ -109,8 +110,8 @@ export function generateMorningReport(): string {
   };
 
   try {
-    mkdirSync(RUNS_DIR, { recursive: true });
-    writeFileSync(join(RUNS_DIR, 'report.json'), JSON.stringify(report, null, 2));
+    mkdirSync(runsDir, { recursive: true });
+    writeFileSync(join(runsDir, 'report.json'), JSON.stringify(report, null, 2));
   } catch (err) {
     log(`Could not write report.json: ${(err as Error).message}`);
   }
@@ -160,7 +161,7 @@ export function generateMorningReport(): string {
 
   const markdown = lines.join('\n');
   try {
-    writeFileSync(join(RUNS_DIR, 'report.md'), markdown);
+    writeFileSync(join(runsDir, 'report.md'), markdown);
   } catch (err) {
     log(`Could not write report.md: ${(err as Error).message}`);
   }

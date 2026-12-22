@@ -1,11 +1,10 @@
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadCheckpoint, saveCheckpoint, createInitialState, recordResume } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
-const QUEUE_FILE = join(RUNS_DIR, 'queue.json');
 const TARGET_APP = join(ROOT, 'target-app');
 const DEFAULT_REPEATS = 10;
 
@@ -13,7 +12,7 @@ const DEFAULT_REPEATS = 10;
 const PASS_MARK = '\u2713';
 const FAIL_MARK = '\u00d7';
 
-interface TestResult {
+export interface TestResult {
   testPath: string;
   testName: string;
   pass: boolean;
@@ -21,7 +20,7 @@ interface TestResult {
   runId: number;
 }
 
-interface QueueItem {
+export interface QueueItem {
   testId: string;
   testPath: string;
   flipRate: number;
@@ -34,19 +33,25 @@ interface QueueItem {
   cause?: string;
 }
 
-function ensureDirs(): void {
-  mkdirSync(RUNS_DIR, { recursive: true });
-  mkdirSync(join(RUNS_DIR, 'queue'), { recursive: true });
-  mkdirSync(join(RUNS_DIR, 'diagnosis'), { recursive: true });
-  mkdirSync(join(RUNS_DIR, 'fixes'), { recursive: true });
-  mkdirSync(join(RUNS_DIR, 'verification'), { recursive: true });
-  mkdirSync(join(RUNS_DIR, 'logs'), { recursive: true });
+export interface DetectOptions {
+  runsDir?: string;
+  targetApp?: string;
+  runSuite?: (repeat: number) => TestResult[];
 }
 
-function log(msg: string): void {
+function ensureDirs(runsDir = RUNS_DIR): void {
+  mkdirSync(runsDir, { recursive: true });
+  mkdirSync(join(runsDir, 'queue'), { recursive: true });
+  mkdirSync(join(runsDir, 'diagnosis'), { recursive: true });
+  mkdirSync(join(runsDir, 'fixes'), { recursive: true });
+  mkdirSync(join(runsDir, 'verification'), { recursive: true });
+  mkdirSync(join(runsDir, 'logs'), { recursive: true });
+}
+
+function log(msg: string, runsDir = RUNS_DIR): void {
   const ts = new Date().toISOString();
   try {
-    writeFileSync(join(RUNS_DIR, 'logs', 'detector.log'), `[${ts}] ${msg}\n`, { flag: 'a' });
+    writeFileSync(join(runsDir, 'logs', 'detector.log'), `[${ts}] ${msg}\n`, { flag: 'a' });
   } catch {}
   process.stdout.write(`[detector] ${msg}\n`);
 }
@@ -85,10 +90,10 @@ export function parseVitestOutput(raw: string, repeat: number): TestResult[] {
   return results;
 }
 
-function runTestSuite(repeat: number): TestResult[] {
+function runTestSuite(repeat: number, targetApp = TARGET_APP): TestResult[] {
   try {
     const output = execSync(`npx vitest run --reporter=verbose`, {
-      cwd: TARGET_APP,
+      cwd: targetApp,
       encoding: 'utf8',
       timeout: 120000,
       env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
@@ -145,35 +150,47 @@ export function computeFlipRate(results: TestResult[]): Map<string, QueueItem> {
   return queue;
 }
 
-function saveQueue(queue: QueueItem[]): void {
-  writeFileSync(QUEUE_FILE, JSON.stringify(queue, null, 2));
+function saveQueue(queue: QueueItem[], queueFile: string): void {
+  writeFileSync(queueFile, JSON.stringify(queue, null, 2));
 }
 
-export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<QueueItem[]> {
-  ensureDirs();
+export async function detectFlakyTests(
+  repeats = DEFAULT_REPEATS,
+  options: DetectOptions = {},
+): Promise<QueueItem[]> {
+  const runsDir = options.runsDir ?? RUNS_DIR;
+  const queueFile = join(runsDir, 'queue.json');
+  const targetApp = options.targetApp ?? TARGET_APP;
+  const runSuite = options.runSuite ?? ((repeat: number) => runTestSuite(repeat, targetApp));
+  ensureDirs(runsDir);
   const runId = Date.now().toString();
-  log(`Starting detection run ${runId} with ${repeats} repeats`);
+  log(`Starting detection run ${runId} with ${repeats} repeats`, runsDir);
 
   // If the previous run was interrupted mid-step, close its crash entry.
-  const state = loadCheckpoint(RUNS_DIR);
+  const state = loadCheckpoint(runsDir);
   if (state && state.crashLog.length > 0) {
     const lastCrash = state.crashLog[state.crashLog.length - 1];
     if (!lastCrash.resumedAt) {
-      recordResume(RUNS_DIR, new Date().toISOString(), `recovery before detect (last step: ${state.lastStep})`);
-      log(`Recovery: resumed from the last saved step (${state.lastStep})`);
+      const resumedAt = new Date().toISOString();
+      const resumedFrom = `recovery before detect (last step: ${state.lastStep})`;
+      recordResume(runsDir, resumedAt, resumedFrom);
+      lastCrash.resumedAt = resumedAt;
+      lastCrash.resumedFrom = resumedFrom;
+      log(`Recovery: resumed from the last saved step (${state.lastStep})`, runsDir);
     }
   }
 
   // Always scan fresh: the queue is rebuilt from this run's results.
   const allTestResults: TestResult[] = [];
   for (let i = 0; i < repeats; i++) {
-    log(`Running suite iteration ${i + 1}/${repeats}`);
-    const results = runTestSuite(i + 1);
+    log(`Running suite iteration ${i + 1}/${repeats}`, runsDir);
+    const results = runSuite(i + 1);
     allTestResults.push(...results);
     const passed = results.filter((r) => r.pass).length;
     log(
       `Iteration ${i + 1}: scanned ${results.length} test results ` +
         `(${passed} passed, ${results.length - passed} failed)`,
+      runsDir,
     );
   }
 
@@ -182,9 +199,9 @@ export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<Queue
 
   const uniqueScanned = new Set(allTestResults.map((r) => `${r.testPath}::${r.testName}`)).size;
   if (uniqueScanned === 0) {
-    log('Warning: parsed 0 test cases across all repeats. Detection cannot flag flaky tests.');
+    log('Warning: parsed 0 test cases across all repeats. Detection cannot flag flaky tests.', runsDir);
   }
-  saveQueue(queueItems);
+  saveQueue(queueItems, queueFile);
 
   // Update checkpoint, keeping any crash log and completed work intact.
   const newState = state ?? createInitialState(runId);
@@ -192,16 +209,18 @@ export async function detectFlakyTests(repeats = DEFAULT_REPEATS): Promise<Queue
   newState.lastStep = 'detect';
   newState.currentStep = 'detected';
   newState.completedTests = queueItems.map((q) => q.testId);
-  saveCheckpoint(RUNS_DIR, newState);
+  saveCheckpoint(runsDir, newState);
 
   log(
     `Detection complete: ${allTestResults.length} test executions parsed across ${repeats} runs; ` +
       `${uniqueScanned} test cases scanned, ${queueItems.length} flaky flagged`,
+    runsDir,
   );
   for (const item of queueItems) {
     log(
       `  ${item.testPath} flipRate=${(item.flipRate * 100).toFixed(1)}% ` +
         `(${item.failedRuns}/${item.totalRuns} runs failed)`,
+      runsDir,
     );
   }
 

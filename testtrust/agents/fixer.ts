@@ -6,25 +6,21 @@ import { loadCheckpoint, saveCheckpoint } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
-const DIAGNOSIS_DIR = join(RUNS_DIR, 'diagnosis');
-const FIXES_DIR = join(RUNS_DIR, 'fixes');
 const TARGET_APP = join(ROOT, 'target-app');
-const SRC_DIR = join(TARGET_APP, 'src');
-const VITEST_BIN = join(TARGET_APP, 'node_modules', 'vitest', 'vitest.mjs');
 const MAX_ATTEMPTS = 3;
 const VERIFY_REPEATS = 3;
 
 /** Resolve an existing TypeScript file inside target-app; null for anything else. */
-export function safeTargetFile(relPath: string): string | null {
+export function safeTargetFile(relPath: string, targetApp = TARGET_APP): string | null {
   if (!relPath || relPath.includes('\0') || relPath.includes('..')) return null;
   if (!/^[A-Za-z0-9_./-]+\.ts$/.test(relPath)) return null;
-  const full = resolve(TARGET_APP, relPath);
-  const inside = relative(TARGET_APP, full);
+  const full = resolve(targetApp, relPath);
+  const inside = relative(targetApp, full);
   if (!inside || inside.startsWith('..') || isAbsolute(inside)) return null;
   return full;
 }
 
-interface Diagnosis {
+export interface Diagnosis {
   testId: string;
   testPath: string;
   cause: string;
@@ -33,7 +29,7 @@ interface Diagnosis {
   evidence: string[];
 }
 
-interface FixResult {
+export interface FixResult {
   testId: string;
   testPath: string;
   cause: string;
@@ -47,11 +43,21 @@ interface FixResult {
   fixedAt: string;
 }
 
-function log(msg: string): void {
+export interface FixTestOptions {
+  runsDir?: string;
+  targetApp?: string;
+  maxAttempts?: number;
+  callTirionFn?: (prompt: string) => string;
+  verifyTestFn?: (testPath: string) => boolean;
+}
+
+export type FixAllOptions = FixTestOptions;
+
+function log(msg: string, runsDir = RUNS_DIR): void {
   const ts = new Date().toISOString();
   process.stdout.write(`[fixer] ${msg}\n`);
   try {
-    writeFileSync(join(RUNS_DIR, 'logs', 'fixer.log'), `[${ts}] ${msg}\n`, { flag: 'a' });
+    writeFileSync(join(runsDir, 'logs', 'fixer.log'), `[${ts}] ${msg}\n`, { flag: 'a' });
   } catch {}
 }
 
@@ -59,12 +65,12 @@ function readFileSafe(p: string): string {
   return existsSync(p) ? readFileSync(p, 'utf8') : '';
 }
 
-function snapshotSrc(): Record<string, string> {
+function snapshotSrc(srcDir = join(TARGET_APP, 'src')): Record<string, string> {
   const map: Record<string, string> = {};
   try {
-    for (const f of readdirSync(SRC_DIR)) {
+    for (const f of readdirSync(srcDir)) {
       if (f.endsWith('.ts')) {
-        const full = join(SRC_DIR, f);
+        const full = join(srcDir, f);
         map[full] = readFileSafe(full);
       }
     }
@@ -72,19 +78,23 @@ function snapshotSrc(): Record<string, string> {
   return map;
 }
 
-function relPath(abs: string): string {
-  return relative(TARGET_APP, abs).split(sep).join('/');
+function relPath(abs: string, targetApp = TARGET_APP): string {
+  return relative(targetApp, abs).split(sep).join('/');
 }
 
-function localImportedFiles(testPath: string, testSource: string): Record<string, string> {
+function localImportedFiles(
+  testPath: string,
+  testSource: string,
+  targetApp = TARGET_APP,
+): Record<string, string> {
   const out: Record<string, string> = {};
-  const testDir = join(TARGET_APP, testPath.replace(/\/[^/]*$/, ''));
+  const testDir = join(targetApp, testPath.replace(/\/[^/]*$/, ''));
   const re = /from\s+['"](\.[^'"]+)['"]/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(testSource)) !== null) {
     let p = join(testDir, m[1]);
     if (!p.endsWith('.ts')) p += '.ts';
-    if (existsSync(p)) out[relPath(p)] = readFileSafe(p);
+    if (existsSync(p)) out[relPath(p, targetApp)] = readFileSafe(p);
   }
   return out;
 }
@@ -168,13 +178,13 @@ export function extractFileBlocks(output: string): Record<string, string> {
   return files;
 }
 
-function writeFiles(files: Record<string, string>): void {
+function writeFiles(files: Record<string, string>, targetApp: string, runsDir: string): void {
   for (const [rel, content] of Object.entries(files)) {
-    const fullPath = safeTargetFile(rel);
+    const fullPath = safeTargetFile(rel, targetApp);
     if (!fullPath || !existsSync(fullPath)) continue;
     if (readFileSafe(fullPath) !== content) {
       writeFileSync(fullPath, content);
-      log(`Wrote ${rel}`);
+      log(`Wrote ${rel}`, runsDir);
     }
   }
 }
@@ -207,16 +217,17 @@ export function callTirion(prompt: string): string {
   return (result.stdout || '').trim() || (result.stderr || '').trim();
 }
 
-function verifyTest(testPath: string): boolean {
-  const safePath = safeTargetFile(testPath);
+function verifyTest(testPath: string, targetApp = TARGET_APP, runsDir = RUNS_DIR): boolean {
+  const safePath = safeTargetFile(testPath, targetApp);
   if (!safePath) {
-    log(`Refusing to verify a path outside target-app: ${testPath}`);
+    log(`Refusing to verify a path outside target-app: ${testPath}`, runsDir);
     return false;
   }
-  const relPath = relative(TARGET_APP, safePath).split(sep).join('/');
+  const rel = relative(targetApp, safePath).split(sep).join('/');
+  const vitestBin = join(targetApp, 'node_modules', 'vitest', 'vitest.mjs');
   for (let i = 0; i < VERIFY_REPEATS; i++) {
-    const r = spawnSync(process.execPath, [VITEST_BIN, 'run', relPath, '--reporter=dot'], {
-      cwd: TARGET_APP,
+    const r = spawnSync(process.execPath, [vitestBin, 'run', rel, '--reporter=dot'], {
+      cwd: targetApp,
       encoding: 'utf8',
       timeout: 120000,
     });
@@ -225,45 +236,53 @@ function verifyTest(testPath: string): boolean {
   return true;
 }
 
-export async function fixTest(diagnosis: Diagnosis): Promise<FixResult> {
-  const state = loadCheckpoint(RUNS_DIR);
+export async function fixTest(diagnosis: Diagnosis, options: FixTestOptions = {}): Promise<FixResult> {
+  const runsDir = options.runsDir ?? RUNS_DIR;
+  const targetApp = options.targetApp ?? TARGET_APP;
+  const fixesDir = join(runsDir, 'fixes');
+  const srcDir = join(targetApp, 'src');
+  const maxAttempts = options.maxAttempts ?? MAX_ATTEMPTS;
+  const callTirionFn = options.callTirionFn ?? callTirion;
+  const verifyTestFn = options.verifyTestFn ?? ((testPath: string) => verifyTest(testPath, targetApp, runsDir));
+
+  const state = loadCheckpoint(runsDir);
   // Resume safety: if a previous run already fixed this test, keep that result.
-  const existingFile = join(FIXES_DIR, `${diagnosis.testId}.json`);
+  const existingFile = join(fixesDir, `${diagnosis.testId}.json`);
   if (existsSync(existingFile)) {
     try {
       const existing = JSON.parse(readFileSync(existingFile, 'utf8')) as FixResult;
       if (existing.status === 'fixed') {
-        log(`Fix already applied for ${diagnosis.testPath} (checkpoint). Skipping.`);
+        log(`Fix already applied for ${diagnosis.testPath} (checkpoint). Skipping.`, runsDir);
         return existing;
       }
     } catch (err) {
-      log(`Ignoring unreadable prior fix record: ${(err as Error).message}`);
+      log(`Ignoring unreadable prior fix record: ${(err as Error).message}`, runsDir);
     }
   }
 
-  const testSource = readFileSafe(join(TARGET_APP, diagnosis.testPath));
-  const sourceFiles = localImportedFiles(diagnosis.testPath, testSource);
+  const testSource = readFileSafe(join(targetApp, diagnosis.testPath));
+  const sourceFiles = localImportedFiles(diagnosis.testPath, testSource, targetApp);
 
   let result: FixResult | null = null;
   let attempt = 0;
 
-  while (attempt < MAX_ATTEMPTS) {
+  while (attempt < maxAttempts) {
     attempt++;
-    log(`Fix attempt ${attempt}/${MAX_ATTEMPTS} for ${diagnosis.testPath} (cause: ${diagnosis.cause})`);
+    log(`Fix attempt ${attempt}/${maxAttempts} for ${diagnosis.testPath} (cause: ${diagnosis.cause})`, runsDir);
 
-    const before = snapshotSrc();
+    const before = snapshotSrc(srcDir);
     const prompt = buildTirionPrompt(diagnosis, testSource, sourceFiles);
-    const tirionOutput = callTirion(prompt);
+    const tirionOutput = callTirionFn(prompt);
 
     const blocks = extractFileBlocks(tirionOutput);
-    if (Object.keys(blocks).length > 0) writeFiles(blocks);
+    if (Object.keys(blocks).length > 0) writeFiles(blocks, targetApp, runsDir);
 
-    const after = snapshotSrc();
+    const after = snapshotSrc(srcDir);
     const changedAbs = Object.keys(after).filter((k) => before[k] !== after[k]);
 
     if (changedAbs.length === 0) {
-      log(`No file changes detected on attempt ${attempt}`);
-      if (attempt >= MAX_ATTEMPTS) {
+      log(`No file changes detected on attempt ${attempt}`, runsDir);
+      if (attempt >= maxAttempts) {
         result = {
           testId: diagnosis.testId, testPath: diagnosis.testPath, cause: diagnosis.cause,
           fixApplied: false, filesChanged: [], attempts: attempt, tirionPrompt: prompt,
@@ -275,17 +294,17 @@ export async function fixTest(diagnosis: Diagnosis): Promise<FixResult> {
       continue;
     }
 
-    const filesChanged = changedAbs.map(relPath);
-    log(`Edit touched: ${filesChanged.join(', ')} ; verifying...`);
+    const filesChanged = changedAbs.map((abs) => relPath(abs, targetApp));
+    log(`Edit touched: ${filesChanged.join(', ')} ; verifying...`, runsDir);
 
-    if (!verifyTest(diagnosis.testPath)) {
-      log(`Verification FAILED on attempt ${attempt}; rolling back`);
+    if (!verifyTestFn(diagnosis.testPath)) {
+      log(`Verification FAILED on attempt ${attempt}; rolling back`, runsDir);
       // Rollback safety: restore the exact pre-edit snapshot for every file the
       // model touched. Files with no prior snapshot are never overwritten here.
       for (const abs of changedAbs) {
         if (before[abs] !== undefined) writeFileSync(abs, before[abs]);
       }
-      if (attempt >= MAX_ATTEMPTS) {
+      if (attempt >= maxAttempts) {
         result = {
           testId: diagnosis.testId, testPath: diagnosis.testPath, cause: diagnosis.cause,
           fixApplied: false, filesChanged: [], attempts: attempt, tirionPrompt: prompt,
@@ -297,7 +316,7 @@ export async function fixTest(diagnosis: Diagnosis): Promise<FixResult> {
       continue;
     }
 
-    log(`Verified passing ${VERIFY_REPEATS}x: ${filesChanged.join(', ')}`);
+    log(`Verified passing ${VERIFY_REPEATS}x: ${filesChanged.join(', ')}`, runsDir);
     result = {
       testId: diagnosis.testId, testPath: diagnosis.testPath, cause: diagnosis.cause,
       fixApplied: true, filesChanged, attempts: attempt, tirionPrompt: prompt,
@@ -309,20 +328,20 @@ export async function fixTest(diagnosis: Diagnosis): Promise<FixResult> {
   if (!result) {
     result = {
       testId: diagnosis.testId, testPath: diagnosis.testPath, cause: diagnosis.cause,
-      fixApplied: false, filesChanged: [], attempts: MAX_ATTEMPTS, tirionPrompt: '',
+      fixApplied: false, filesChanged: [], attempts: maxAttempts, tirionPrompt: '',
       tirionOutput: '', status: 'failed', reason: 'Exhausted all attempts',
       fixedAt: new Date().toISOString(),
     };
   }
 
-  writeFileSync(join(FIXES_DIR, `${diagnosis.testId}.json`), JSON.stringify(result, null, 2));
+  writeFileSync(existingFile, JSON.stringify(result, null, 2));
 
   const newState = createInitialStateWithRun(state);
   newState.lastStep = 'fix';
   newState.currentTestId = diagnosis.testId;
-  saveCheckpoint(RUNS_DIR, newState);
+  saveCheckpoint(runsDir, newState);
 
-  log(`Fix ${result.status} for ${diagnosis.testPath} after ${result.attempts} attempt(s)`);
+  log(`Fix ${result.status} for ${diagnosis.testPath} after ${result.attempts} attempt(s)`, runsDir);
   return result;
 }
 
@@ -342,14 +361,16 @@ function createInitialStateWithRun(state: any): any {
   };
 }
 
-export async function fixAllDiagnosed(): Promise<FixResult[]> {
-  if (!existsSync(DIAGNOSIS_DIR)) {
-    log('No diagnosis directory found. Run investigator first.');
+export async function fixAllDiagnosed(options: FixAllOptions = {}): Promise<FixResult[]> {
+  const runsDir = options.runsDir ?? RUNS_DIR;
+  const diagnosisDir = join(runsDir, 'diagnosis');
+  if (!existsSync(diagnosisDir)) {
+    log('No diagnosis directory found. Run investigator first.', runsDir);
     return [];
   }
   const files = (() => {
     try {
-      return readdirSync(DIAGNOSIS_DIR).filter((f) => f.endsWith('.json'));
+      return readdirSync(diagnosisDir).filter((f) => f.endsWith('.json'));
     } catch {
       return [];
     }
@@ -357,11 +378,11 @@ export async function fixAllDiagnosed(): Promise<FixResult[]> {
 
   const results: FixResult[] = [];
   for (const file of files) {
-    const diagnosis = JSON.parse(readFileSync(join(DIAGNOSIS_DIR, file), 'utf8')) as Diagnosis;
-    log(`Fixing ${diagnosis.testPath}`);
-    results.push(await fixTest(diagnosis));
+    const diagnosis = JSON.parse(readFileSync(join(diagnosisDir, file), 'utf8')) as Diagnosis;
+    log(`Fixing ${diagnosis.testPath}`, runsDir);
+    results.push(await fixTest(diagnosis, options));
   }
-  log(`Fixing complete: ${results.filter((r) => r.status === 'fixed').length}/${results.length} fixed`);
+  log(`Fixing complete: ${results.filter((r) => r.status === 'fixed').length}/${results.length} fixed`, runsDir);
   return results;
 }
 

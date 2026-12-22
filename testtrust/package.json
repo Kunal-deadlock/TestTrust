@@ -12,7 +12,7 @@
     "verify": "tsx agents/verifier.ts",
     "report": "tsx agents/reporter.ts",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=coverage --coverage.include=agents/fixer.ts --coverage.include=agents/verifier.ts --coverage.include=agents/orchestrator.ts --coverage.include=agents/detector.ts --coverage.include=agents/investigator.ts --coverage.include=agents/sonar-gate.ts --coverage.include=lib/checkpoint.ts --coverage.include=lib/omega-runner.ts --coverage.include=lib/night-shift.ts"
+    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=coverage --coverage.include=agents/fixer.ts --coverage.include=agents/verifier.ts --coverage.include=agents/orchestrator.ts --coverage.include=agents/detector.ts --coverage.include=agents/investigator.ts --coverage.include=agents/sonar-gate.ts --coverage.include=lib/checkpoint.ts --coverage.include=lib/omega-runner.ts --coverage.include=lib/night-shift.ts --coverage.include=agents/reporter.ts"
   },
   "devDependencies": {
     "@future-agi/omega-core": "^1.8.3",
