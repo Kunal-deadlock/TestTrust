@@ -5,6 +5,7 @@ import { join } from 'node:path';
 const CWD = join(import.meta.dirname, '..');
 const RUNS_DIR = join(CWD, '..', 'runs');
 const STATE_FILE = join(RUNS_DIR, 'orchestrator-state.json');
+const TSX_CLI = join(CWD, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 
 interface OrchestratorState {
   runId: string;
@@ -80,6 +81,10 @@ function loadState(fresh: boolean): OrchestratorState {
   return s;
 }
 
+export function runStep(script: string) {
+  return spawnSync(process.execPath, [TSX_CLI, script], { stdio: 'inherit', cwd: CWD });
+}
+
 function runCycle(state: OrchestratorState): boolean {
   for (const step of STEPS) {
     if (state.steps[step.name] === 'done') {
@@ -89,7 +94,7 @@ function runCycle(state: OrchestratorState): boolean {
     log(`Running ${step.name}...`);
     let status: number | null = null;
     try {
-      const res = spawnSync('npx', ['tsx', step.script], { stdio: 'inherit', cwd: CWD, shell: true });
+      const res = runStep(step.script);
       if (res.error) log(`${step.name} spawn error: ${res.error.message}`);
       status = res.status;
     } catch (err) {
@@ -149,4 +154,8 @@ function main(): void {
   process.exit(ok ? 0 : 1);
 }
 
-main();
+const mainFile = import.meta.url.replace('file:///', '').replace('file://', '');
+const argvFile = process.argv[1];
+if (argvFile && (mainFile === argvFile || mainFile === argvFile.replace(/\\/g, '/'))) {
+  main();
+}

@@ -20,11 +20,41 @@ jobs:
         with:
           node-version: '22.18'
           cache: 'npm'
-          cache-dependency-path: target-app/package-lock.json
+          cache-dependency-path: |
+            target-app/package-lock.json
+            dashboard/package-lock.json
+            testtrust/package-lock.json
 
-      - name: Install dependencies
+      - name: Install target-app dependencies
         working-directory: ./target-app
         run: npm ci --ignore-scripts
+
+      - name: Install dashboard dependencies
+        working-directory: ./dashboard
+        run: npm ci --ignore-scripts
+
+      - name: Install testtrust dependencies
+        working-directory: ./testtrust
+        run: npm ci --ignore-scripts
+
+      - name: Run target-app tests with coverage
+        working-directory: ./target-app
+        run: npm run test:coverage -- --coverage.reporter=lcov --coverage.reportsDirectory=coverage
+
+      - name: Run dashboard tests with coverage
+        working-directory: ./dashboard
+        run: npm run test:coverage -- --coverage.reporter=lcov --coverage.reportsDirectory=coverage
+
+      - name: Run testtrust tests with coverage
+        working-directory: ./testtrust
+        run: npm run test:coverage
+
+      - name: Normalize coverage paths for SonarQube
+        run: |
+          sed -i 's#^SF:src[\\/]#SF:target-app/src/#' target-app/coverage/lcov.info
+          sed -i 's#^SF:src[\\/]#SF:dashboard/src/#' dashboard/coverage/lcov.info
+          sed -i 's#^SF:agents[\\/]#SF:testtrust/agents/#' testtrust/coverage/lcov.info
+          grep '^SF:' target-app/coverage/lcov.info dashboard/coverage/lcov.info testtrust/coverage/lcov.info
 
       # Reads the root sonar-project.properties: project key Kunal-deadlock_TestTrust,
       # organization kunal-deadlock, matching agents/sonar-gate.ts.

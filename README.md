@@ -109,6 +109,7 @@ Environment overrides (intended for tests and demos):
 | `NIGHT_SHIFT_CYCLE_PAUSE_MS` | `900000` | Sleep between cycles (15 minutes) |
 | `NIGHT_SHIFT_HEARTBEAT_MS` | `300000` | Heartbeat period while sleeping (5 minutes) |
 | `SONAR_TOKEN` | unset | Authenticated SonarCloud read; public API is used when unset |
+| `TIRION_BIN` | per-user Tirion install | Override the Tirion executable path used by the Fixer |
 
 ### Pull-the-plug test
 
@@ -132,6 +133,16 @@ npm start        # http://127.0.0.1:8787 (reads ../runs, read-only)
 ```
 
 Set `PORT`, `RUNS_DIR`, `SUITE_SIZE`, `TARGET_HOURS` or `GIT_BRANCH` as needed (see `dashboard/.env.example`).
+
+### Tests and coverage
+
+```bash
+cd target-app && npm run test:coverage     # 50 tests, writes coverage/lcov.info
+cd dashboard && npm run test:coverage      # read-only dashboard tests
+cd testtrust && npm run test:coverage      # agent helper tests, writes coverage/lcov.info
+```
+
+The SonarQube workflow runs all three suites with coverage and passes the lcov reports to the scanner.
 
 ### Individual agents
 

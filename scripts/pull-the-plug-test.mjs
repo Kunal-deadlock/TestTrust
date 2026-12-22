@@ -11,7 +11,7 @@
  * Evidence is written to runs/logs/pull-the-plug.log; the structured events
  * stay in runs/logs/night-shift.jsonl.
  */
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -144,11 +144,7 @@ async function main() {
   const checkpointBefore = readJson(CHECKPOINT_FILE);
   const killedAt = new Date().toISOString();
   if (!checkpointBefore?.checkpoint) throw new Error('No checkpoint was saved before the kill');
-  if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-  } else {
-    child.kill('SIGKILL');
-  }
+  child.kill('SIGKILL');
   const firstExit = await exited(child);
   log(`pulled the plug: worker pid=${child.pid} killed at ${killedAt} (exit code ${firstExit.code}, signal ${firstExit.signal})`);
   log(

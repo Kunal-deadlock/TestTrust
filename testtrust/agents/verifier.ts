@@ -13,7 +13,7 @@ const VITEST_BIN = join(TARGET_APP, 'node_modules', 'vitest', 'vitest.mjs');
 const REPEATS = 5;
 
 /** Resolve a path inside target-app; returns null for anything outside it. */
-function safeTargetPath(relPath: string): string | null {
+export function safeTargetPath(relPath: string): string | null {
   if (!relPath || relPath.includes('\0')) return null;
   const full = resolve(TARGET_APP, relPath);
   const inside = relative(TARGET_APP, full);
@@ -22,7 +22,7 @@ function safeTargetPath(relPath: string): string | null {
 }
 
 /** Normalize a repo-relative path for git, or null when it escapes target-app. */
-function safeRelativePath(relPath: string): string | null {
+export function safeRelativePath(relPath: string): string | null {
   const full = safeTargetPath(relPath);
   if (!full) return null;
   return relative(TARGET_APP, full).split(sep).join('/');
@@ -97,7 +97,7 @@ function runTest(testPath: string): { passed: boolean; output: string } {
  * removes tests, or replaces real assertions with trivial ones is rejected and
  * the fixer's changes are rolled back.
  */
-function antiCheat(source: string): string[] {
+export function antiCheat(source: string): string[] {
   const v: string[] = [];
   const compact = source.replace(/\s+/g, '');
   if (compact.includes('.skip(')) v.push('.skip() used');
@@ -123,7 +123,7 @@ function rollback(files: string[]): void {
         log(`WARNING: refusing git rollback outside target-app: ${f}`);
         continue;
       }
-      const r = spawnSync('git', ['-C', TARGET_APP, 'checkout', '--', safeFile], { encoding: 'utf8' });
+      const r = spawnSync('git', ['-C', TARGET_APP, 'checkout', '--', safeFile], { encoding: 'utf8', env: { ...process.env, PATH: '/usr/local/bin:/usr/bin:/bin;C:\\Windows\\System32;C:\\Program Files\\Git\\cmd' } });
       if (r.error || r.status !== 0) {
         log(
                       `WARNING: git rollback failed for ${safeFile}: ` +

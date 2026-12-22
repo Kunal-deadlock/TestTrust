@@ -10,13 +10,17 @@
     "investigate": "tsx agents/investigator.ts",
     "fix": "tsx agents/fixer.ts",
     "verify": "tsx agents/verifier.ts",
-    "report": "tsx agents/reporter.ts"
+    "report": "tsx agents/reporter.ts",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=coverage --coverage.include=agents/fixer.ts --coverage.include=agents/verifier.ts --coverage.include=agents/orchestrator.ts"
   },
   "devDependencies": {
     "@future-agi/omega-core": "^1.8.3",
     "@future-agi/omega-memory": "^1.8.0",
     "@future-agi/omega-sdk": "^1.8.0",
+    "@vitest/coverage-v8": "^3.2.7",
     "tsx": "^4.23.16",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
   }
 }
