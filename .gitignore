@@ -24,3 +24,7 @@ graphify-out/cache/
 .DS_Store
 Thumbs.db
 *.log.tmp
+runs_backup/
+runs/logs/worker.stdout.log
+runs/logs/worker.stderr.log
+runs/omega-checkpoint.json

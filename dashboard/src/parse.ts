@@ -134,15 +134,24 @@ export function parseVerification(raw: string): VerificationResult | null {
   const repeats = asRecord(obj.repeats);
   const fullSuite = asRecord(obj.fullSuite);
   const sonar = asRecord(obj.sonarGate);
+  const anti = asRecord(obj.antiCheat);
+  // Accept both the agent verifier shape (status/passed/runs/failures) and the
+  // older morning-report shape (verdict/repeats).
+  const verdict: 'PASS' | 'FAIL' =
+    obj.verdict === 'PASS' || obj.status === 'verified' || obj.passed === true
+      ? 'PASS'
+      : 'FAIL';
+  const runs = asNumber(obj.runs, asNumber(repeats?.total, 0));
+  const failures = asNumber(obj.failures, asNumber(repeats?.failed, 0));
   return {
     testId: asString(obj.testId),
     testPath: asString(obj.testPath),
-    verdict: obj.verdict === 'PASS' ? 'PASS' : 'FAIL',
-    attempt: asNumber(obj.attempt, 0),
+    verdict,
+    attempt: asNumber(obj.attempt, 1),
     repeats: {
-      total: asNumber(repeats?.total),
-      passed: asNumber(repeats?.passed),
-      failed: asNumber(repeats?.failed),
+      total: runs,
+      passed: asNumber(repeats?.passed, Math.max(0, runs - failures)),
+      failed: failures,
     },
     fullSuite: {
       passed: fullSuite?.passed === true,
@@ -152,13 +161,18 @@ export function parseVerification(raw: string): VerificationResult | null {
       status: asString(sonar?.status, 'UNKNOWN'),
       conditions: asStringArray(sonar?.conditions),
     },
+    antiCheat: {
+      ok: anti ? anti.ok !== false : true,
+      violations: asStringArray(anti?.violations),
+    },
     rolledBack: obj.rolledBack === true,
+    reason: typeof obj.reason === 'string' ? obj.reason : undefined,
     verifiedAt: asString(obj.verifiedAt),
   };
 }
 
 export function parseHeadlineFromReport(markdown: string): string | null {
-  const match = markdown.match(/Suite flake rate:\s*[^\n]+/i);
+  const match = markdown.match(/Suite flake rate:\s*[^\n*]+/i);
   return match ? match[0].trim() : null;
 }
 
@@ -201,23 +215,48 @@ export function buildTestRows(
   verifications: VerificationResult[],
   state: RunState | null,
 ): TestRow[] {
-  return queue.map((item) => {
-    const diagnosis = matchByIdOrPath(diagnoses, item.testId, item.testPath);
-    const fix = matchByIdOrPath(fixes, item.testId, item.testPath);
-    const verification = matchByIdOrPath(verifications, item.testId, item.testPath);
-    const stage = deriveStage(item.testId, state, diagnosis, fix, verification);
+  const rows: TestRow[] = [];
+  const seen = new Set<string>();
+  const knownPaths = new Set<string>();
+  const toRow = (
+    testId: string,
+    testPath: string,
+    flipRate: number,
+    totalRuns: number,
+    failedRuns: number,
+  ): TestRow => {
+    const diagnosis = matchByIdOrPath(diagnoses, testId, testPath);
+    const fix = matchByIdOrPath(fixes, testId, testPath);
+    const verification = matchByIdOrPath(verifications, testId, testPath);
+    const stage = deriveStage(testId, state, diagnosis, fix, verification);
     const succeeded = stage === 'verified' || stage === 'merged';
     return {
-      testId: item.testId,
-      testPath: item.testPath,
+      testId,
+      testPath,
       cause: diagnosis?.cause ?? 'unknown',
       stage,
-      flipRateBefore: item.flipRate,
-      flipRateAfter: succeeded ? 0 : item.flipRate,
-      attempts: fix?.attempts ?? verification?.attempt ?? state?.attempts[item.testId] ?? 0,
-      reason: fix?.reason,
+      flipRateBefore: flipRate,
+      flipRateAfter: succeeded ? 0 : flipRate,
+      totalRuns,
+      failedRuns,
+      attempts: fix?.attempts ?? verification?.attempt ?? state?.attempts[testId] ?? 0,
+      reason: fix?.reason ?? verification?.reason,
     };
-  });
+  };
+  for (const item of queue) {
+    rows.push(toRow(item.testId, item.testPath, item.flipRate, item.totalRuns, item.failedRuns));
+    seen.add(item.testId);
+    knownPaths.add(item.testPath);
+  }
+  // Include already-processed tests from diagnosis/fix/verification artifacts
+  // even when the current queue is empty (for example after a clean rescan).
+  for (const source of [...diagnoses, ...fixes, ...verifications]) {
+    if (seen.has(source.testId) || knownPaths.has(source.testPath)) continue;
+    rows.push(toRow(source.testId, source.testPath, 0, 0, 0));
+    seen.add(source.testId);
+    knownPaths.add(source.testPath);
+  }
+  return rows.sort((a, b) => a.testPath.localeCompare(b.testPath));
 }
 
 export function formatHeadline(before: number, after: number): string {

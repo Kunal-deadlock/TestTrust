@@ -1,19 +1,9 @@
 {
   "$schema": "https://futureagi.com/omega/config.schema.json",
-  "project": "testtrust",
-  "version": "1.0.0",
+  "id": "testtrust-night-shift",
+  "name": "TestTrust Night Shift",
+  "description": "Omega agent team that hunts flaky tests overnight: Detector, Investigator, Fixer, Verifier, Sonar gate and Reporter.",
+  "instructions": "Run the TestTrust night shift. The runnable implementation is testtrust/lib/night-shift.ts: an Omega AgentWorkflowRunner workflow (defineWorkflow + toolStep) with one step per role agent and a checkpoint every superstep. Start it with `npx tsx run-6-hour.ts` from testtrust/. The Fixer agent calls Tirion headlessly to edit files; the Verifier agent enforces anti-cheat rules and rollback; the Sonar gate agent reads the SonarQube Cloud quality gate.",
   "model": "echo",
-  "agents": {
-    "detector": "agents/detector.ts",
-    "investigator": "agents/investigator.ts",
-    "fixer": "agents/fixer.ts",
-    "verifier": "agents/verifier.ts",
-    "reporter": "agents/reporter.ts"
-  },
-  "runsDir": "../runs",
-  "checkpointFile": "../runs/state.json",
-  "queueFile": "../runs/queue.json",
-  "maxAttemptsPerTest": 3,
-  "testRepeats": 40,
-  "targetAppDir": "../target-app"
+  "tools": "all"
 }

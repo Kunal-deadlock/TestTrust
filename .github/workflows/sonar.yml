@@ -1,10 +1,10 @@
-name: Sonar
+name: SonarQube
 
 on:
   push:
-    branches: [main]
+    branches: [main, demo-flaky]
   pull_request:
-    types: [opened, synchronize, reopened]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -16,17 +16,17 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: '22.18'
+          cache: 'npm'
           cache-dependency-path: target-app/package-lock.json
+
       - name: Install dependencies
-        run: npm ci
-        working-directory: target-app
-      - name: Tests with coverage
-        run: npx vitest run --coverage --coverage.reporter=lcov --coverage.reportOnFailure=true
-        working-directory: target-app
-        continue-on-error: true
+        working-directory: ./target-app
+        run: npm ci --ignore-scripts
+
+      # Reads the root sonar-project.properties: project key Kunal-deadlock_TestTrust,
+      # organization kunal-deadlock, matching agents/sonar-gate.ts.
       - name: Run SonarQube scan
-        uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: npx --ignore-scripts sonarqube-scanner

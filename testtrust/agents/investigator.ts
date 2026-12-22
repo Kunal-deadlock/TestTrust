@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { runAgent } from '@future-agi/omega-core';
-import { loadCheckpoint, saveCheckpoint, createInitialState, recordCrash, recordResume } from '../lib/checkpoint';
+import { loadCheckpoint, saveCheckpoint, createInitialState, recordResume } from '../lib/checkpoint';
 
 const ROOT = join(import.meta.dirname, '../..');
 const RUNS_DIR = join(ROOT, 'runs');
@@ -133,9 +132,12 @@ export async function investigateFlakyTests(): Promise<Diagnosis[]> {
     return results;
   }
 
-  if (state && state.crashLog.length > 0 && !state.crashLog[state.crashLog.length - 1].resumedAt) {
-    recordCrash(RUNS_DIR, new Date().toISOString());
-    log(`Recovery: resuming from ${state.lastStep}`);
+  if (state && state.crashLog.length > 0) {
+    const lastCrash = state.crashLog[state.crashLog.length - 1];
+    if (!lastCrash.resumedAt) {
+      recordResume(RUNS_DIR, new Date().toISOString(), `recovery before investigate (last step: ${state.lastStep})`);
+      log(`Recovery: resuming from the last saved step (${state.lastStep})`);
+    }
   }
 
   const diagnoses: Diagnosis[] = [];
@@ -143,7 +145,7 @@ export async function investigateFlakyTests(): Promise<Diagnosis[]> {
   for (const item of queue) {
     log(`Investigating ${item.testPath} (flipRate=${(item.flipRate * 100).toFixed(1)}%)`);
 
-    // Use Omega runAgent to classify using flaky-test-diagnosis skill
+    // Classify the root cause from the test source using rule-based evidence.
     const testSource = readTestFile(item.testPath);
     const diagnosis = classifyCause(item.testPath, testSource);
 
@@ -154,13 +156,12 @@ export async function investigateFlakyTests(): Promise<Diagnosis[]> {
     log(`  Cause: ${diagnosis.cause} (confidence=${(diagnosis.confidence * 100).toFixed(0)}%)`);
   }
 
-  // Update checkpoint
-  const newState = createInitialState(state?.runId || Date.now().toString());
+  // Update checkpoint without losing crash history or earlier completed work.
+  const newState = state ?? createInitialState(Date.now().toString());
   newState.lastStep = 'diagnose';
-  newState.completedTests = queue.map((q) => q.testId);
+  newState.currentStep = 'diagnosed';
+  newState.completedTests = Array.from(new Set([...newState.completedTests, ...queue.map((q) => q.testId)]));
   saveCheckpoint(RUNS_DIR, newState);
-
-  recordResume(RUNS_DIR, new Date().toISOString(), 'diagnose step');
 
   log(`Investigation complete: ${diagnoses.length} tests diagnosed`);
   return diagnoses;

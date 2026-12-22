@@ -68,7 +68,9 @@ export interface VerificationResult {
   repeats: { total: number; passed: number; failed: number };
   fullSuite: { passed: boolean; failedTests: string[] };
   sonarGate: { status: string; conditions: string[] };
+  antiCheat: { ok: boolean; violations: string[] };
   rolledBack: boolean;
+  reason?: string;
   verifiedAt: string;
 }
 
@@ -79,6 +81,8 @@ export interface TestRow {
   stage: PipelineStage;
   flipRateBefore: number;
   flipRateAfter: number | null;
+  totalRuns: number;
+  failedRuns: number;
   attempts: number;
   reason?: string;
 }
@@ -88,9 +92,19 @@ export interface NeedItem {
   message: string;
 }
 
+export interface SonarGate {
+  status: string;
+  conditions: string[];
+  project: string;
+  branch: string;
+  openIssues: number | null;
+  generatedAt: string | null;
+  warning?: string;
+}
+
 export interface Snapshot {
-  demo: boolean;
   generatedAt: string;
+  lastRunAt: string;
   suiteSize: number;
   targetHours: number;
   elapsedMs: number;
@@ -107,7 +121,7 @@ export interface Snapshot {
     failed: number;
     quarantined: number;
   };
-  sonarGate: { status: string; conditions: string[]; project: string; branch: string };
+  sonarGate: SonarGate;
   crashLog: CrashLogEntry[];
   needsYou: NeedItem[];
   stepLog: string[];

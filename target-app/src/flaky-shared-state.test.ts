@@ -1,4 +1,9 @@
 // SEEDED FLAKY TEST - Category: shared state
+		// A module-level counter is incremented by each test. Because tests run in
+		// an unspecified order and share this counter, a test asserting counter === 1
+		// may observe 2 or more if another test ran first.
+		// Honest seeding: see README for the full list of seeded flakes.
+		import { describe, it, expect } from "vitest";
 	// A module-level counter is incremented by each test. Because tests run in
 	// an unspecified order and share this counter, a test asserting counter === 1
 	// may observe 2 or more if another test ran first.
