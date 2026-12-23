@@ -36,7 +36,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./${{ matrix.dir }}
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Typecheck
         if: matrix.typecheck
