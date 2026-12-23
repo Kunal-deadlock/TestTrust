@@ -3,6 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "description": "Read-only TestTrust night-shift dashboard. Never writes runs/ or controls agents.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kunal-deadlock/TestTrust.git"
+  },
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "keywords": [
+    "dashboard",
+    "read-only",
+    "night-shift",
+    "flaky-tests"
+  ],
+  "author": "Kunal-deadlock",
   "type": "module",
   "scripts": {
     "start": "tsx src/server.ts",

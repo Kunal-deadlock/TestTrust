@@ -3,6 +3,17 @@
   "version": "1.0.0",
   "description": "Small TypeScript app with seeded flaky tests for the TestTrust project",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kunal-deadlock/TestTrust.git"
+  },
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "keywords": [
+    "flaky-tests",
+    "vitest",
+    "test-fixture"
+  ],
+  "author": "Kunal-deadlock",
   "type": "module",
   "scripts": {
     "test": "vitest run",
