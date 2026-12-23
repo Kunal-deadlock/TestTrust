@@ -17,11 +17,20 @@ coverage/
 .cloud-attachments/
 .tirion/
 
-# OS and editor files
-.DS_Store
-Thumbs.db
-*.log.tmp
+# Backups and local run files
 runs_backup/
+runs/logs/pull-the-plug.*
+runs/logs/step-log.txt
 runs/logs/worker.stdout.log
 runs/logs/worker.stderr.log
 runs/omega-checkpoint.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/

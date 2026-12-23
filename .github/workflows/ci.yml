@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: target-app
+            typecheck: true
+          - dir: dashboard
+            typecheck: true
+          - dir: testtrust
+            typecheck: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            target-app/package-lock.json
+            dashboard/package-lock.json
+            testtrust/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./${{ matrix.dir }}
+        run: npm ci
+
+      - name: Typecheck
+        if: matrix.typecheck
+        working-directory: ./${{ matrix.dir }}
+        run: npm run typecheck
+
+      - name: Test
+        working-directory: ./${{ matrix.dir }}
+        run: npm test

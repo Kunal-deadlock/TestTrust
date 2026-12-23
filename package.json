@@ -1,0 +1,34 @@
+{
+  "name": "testtrust",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI agents that fix flaky tests overnight: detect, diagnose, fix, verify, and report.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kunal-deadlock/TestTrust.git"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "flaky-tests",
+    "test-automation",
+    "ai-agents",
+    "omega",
+    "tirion",
+    "sonarqube",
+    "vitest",
+    "night-shift"
+  ],
+  "author": "Kunal-deadlock",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "typecheck": "npm --prefix target-app run typecheck && npm --prefix dashboard run typecheck",
+    "test": "npm --prefix target-app test && npm --prefix dashboard test && npm --prefix testtrust test",
+    "typecheck:target-app": "npm --prefix target-app run typecheck",
+    "typecheck:dashboard": "npm --prefix dashboard run typecheck",
+    "test:target-app": "npm --prefix target-app test",
+    "test:dashboard": "npm --prefix dashboard test",
+    "test:testtrust": "npm --prefix testtrust test"
+  }
+}

@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement to TestTrust
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem would this feature solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the change you want.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Describe other options you considered.
+  - type: textarea
+    id: context
+    attributes:
+      label: Extra context
+      description: Add links, screenshots, or examples if they help.
