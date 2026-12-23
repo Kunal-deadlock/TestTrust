@@ -142,18 +142,26 @@ function lastLogTimestamp(paths: NightShiftPaths): string | null {
   return null;
 }
 
-function loadOrCreateRun(hours: number, paths: NightShiftPaths): { run: NightRun; resumed: boolean } {
+function loadOrCreateRun(hours: number, paths: NightShiftPaths): { run: NightRun; resumed: boolean; windowExtendedMs: number } {
   if (existsSync(paths.runFile)) {
     try {
       const existing = JSON.parse(readFileSync(paths.runFile, 'utf8')) as NightRun;
       const now = Date.now();
-      if (
-        existing &&
-        typeof existing.runId === 'string' &&
-        existing.status === 'running' &&
-        Date.parse(existing.endsAt) > now
-      ) {
-        return { run: existing, resumed: true };
+      if (existing && typeof existing.runId === 'string' && existing.status === 'running') {
+        const endsAtMs = Date.parse(existing.endsAt);
+        if (endsAtMs > now) {
+          return { run: existing, resumed: true, windowExtendedMs: 0 };
+        }
+        // The six-hour window ran out while the worker was dead. Continue the
+        // same run id and move the end time forward by the time the worker was
+        // not running, so the paused time is not counted as run time.
+        const lastTs = lastLogTimestamp(paths);
+        const stoppedMs = lastTs ? Date.parse(lastTs) : endsAtMs;
+        const downMs = Number.isFinite(stoppedMs) ? Math.max(0, now - stoppedMs) : 0;
+        existing.endsAt = new Date(endsAtMs + downMs).toISOString();
+        existing.updatedAt = new Date(now).toISOString();
+        writeAtomic(paths.runFile, JSON.stringify(existing, null, 2));
+        return { run: existing, resumed: true, windowExtendedMs: downMs };
       }
     } catch {
       // fall through and start a new run
@@ -170,7 +178,7 @@ function loadOrCreateRun(hours: number, paths: NightShiftPaths): { run: NightRun
     updatedAt: new Date(now).toISOString(),
   };
   writeAtomic(paths.runFile, JSON.stringify(run, null, 2));
-  return { run, resumed: false };
+  return { run, resumed: false, windowExtendedMs: 0 };
 }
 
 function saveRun(run: NightRun, paths: NightShiftPaths): void {
@@ -504,7 +512,7 @@ export async function runNightShift(options: NightShiftOptions = {}): Promise<vo
     process.env.NIGHT_SHIFT_HEARTBEAT_MS ?? options.heartbeatMs ?? DEFAULT_HEARTBEAT_MS,
   );
 
-  const { run, resumed } = loadOrCreateRun(hours, paths);
+  const { run, resumed, windowExtendedMs } = loadOrCreateRun(hours, paths);
 
   if (resumed) {
     // Read the last persisted timestamp before writing the resume records, so
@@ -516,6 +524,8 @@ export async function runNightShift(options: NightShiftOptions = {}): Promise<vo
       endsAt: run.endsAt,
       targetHours: run.targetHours,
       iteration: run.iteration,
+      stoppedAt: lastEventBeforeRestart,
+      windowExtendedMs,
       message: 'previous worker stopped; continuing the same 6-hour window',
     }, paths);
     const saved = loadSavedCheckpoint(run, paths);
