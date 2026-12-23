@@ -3,8 +3,8 @@
 **AI agents that fix flaky tests overnight.**
 
 [![CI](https://github.com/Kunal-deadlock/TestTrust/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kunal-deadlock/TestTrust/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-see%20LICENSE-blue)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22.18.0-339933?logo=node.js&logoColor=white)](#prerequisites)
+[![SonarQube Gate](https://sonarcloud.io/api/project_badges/measure?project=Kunal-deadlock_TestTrust&metric=alert_status)](https://sonarcloud.io/project/overview?id=Kunal-deadlock_TestTrust)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 TestTrust is a team of Omega agents that finds flaky tests, diagnoses the root
 cause, asks Tirion for a minimal fix, verifies the fix with anti-cheat checks,
@@ -12,31 +12,68 @@ reads the SonarQube Cloud quality gate, and writes a morning report. It runs
 unattended for six hours and resumes after a crash without repeating completed
 steps.
 
-> **Dashboard screenshot placeholder:** add a screenshot or GIF at
-> `assets/dashboard-screenshot.png`. See [`assets/README.md`](assets/README.md)
-> for how to capture it.
+![TestTrust workflow showing overnight flaky test detection, investigation, automated fixes, verification, and rollback.](docs/assets/testtrust-workflow.png)
 
-## Results
+## Why flaky tests matter
 
-From the recorded six-hour run. Sources: [`runs/morning-report.md`](runs/morning-report.md),
-`runs/logs/night-shift.jsonl`, `runs/verification/`, `runs/sonar-gate.json`, and
-`runs/report.json`.
+Flaky tests erode trust in the test suite: a red build may mean a real bug or
+just noise, so teams stop acting on failures. TestTrust removes that noise by
+detecting unstable tests, fixing their root cause, and verifying the fix across
+repeated runs before reporting.
+
+## How TestTrust works
+
+The pipeline runs one cycle every 15 minutes for six hours:
+
+```
+detect -> investigate -> fix -> verify -> report
+```
+
+1. **Detect** runs the `target-app` Vitest suite 10 times per cycle, parses
+   every result, and ranks flaky tests in `runs/queue.json`. A test that fails
+   every run is flagged as a real bug, not a flake.
+2. **Investigate** classifies each queued test in `runs/diagnosis/` as
+   randomness, date-time, shared-state, order, timing, network, race, or
+   real-bug.
+3. **Fix** sends a focused prompt to Tirion in build mode. The prompt forbids
+   deleting, skipping, or weakening tests. Failed edits are rolled back.
+4. **Verify** runs anti-cheat checks (no `.skip`, `.todo`, or `xit`, no
+   trivial assertions, tests and assertions must remain), repeats each fixed
+   test five times, and writes `runs/verification/`.
+5. **Report** writes `runs/report.json` and `runs/report.md` with the
+   flake-rate headline, per-test status, anti-cheat flags, and the Sonar gate
+   result.
+
+## Architecture
+
+- **Omega** (`@future-agi/omega-core`) runs the agents as one workflow in
+  `testtrust/lib/night-shift.ts` (`defineWorkflow` + `toolStep` +
+  `AgentWorkflowRunner`) and checkpoints every superstep through
+  `onCheckpoint`.
+- **Tirion** applies the code edits for the Fixer.
+- **SonarQube Cloud** provides the quality gate and open issue count, written
+  to `runs/sonar-gate.json`.
+- The dashboard (`dashboard/`) is read-only over `runs/`.
+
+See [docs/architecture.md](docs/architecture.md) for the full component and
+data-flow design.
+
+## Verified results
 
 | Metric | Result |
 | --- | --- |
 | Tests in suite | 50 |
-| Flaky tests | 4 -> 0 |
+| Flaky tests fixed | 4 |
+| Stable tests | 46 |
 | Suite flake rate | 8.0% -> 0.0% |
-| Fixed and verified | 4 / 4 (5 repeats each, no anti-cheat violations) |
-| Failed | 0 |
-| Run cycles | 24 |
-| Heartbeats | 69 |
-| Active runtime | 6h 0m |
-| Interrupted | 194m 54s (3h 14m 54s) |
-| Recovery | Resumed at the start of cycle 13; no work repeated |
-| SonarQube Cloud gate | PASS (status `OK`), 84.9% coverage, 0 bugs / vulnerabilities / code smells |
+| Dashboard test coverage | 96.81% |
+| SonarQube new-code coverage | 84.9% |
+| SonarQube gate | PASS |
+| SonarQube issues | 0 bugs / 0 vulnerabilities / 0 code smells |
+| Unattended run | 6 hours |
+| Crash resume | verified |
 
-### The four flaky tests fixed
+The four flaky tests fixed:
 
 | Test | Cause | Fix |
 | --- | --- | --- |
@@ -45,11 +82,11 @@ From the recorded six-hour run. Sources: [`runs/morning-report.md`](runs/morning
 | `src/flaky-shared-state.test.ts` | shared-state | Reset the shared counter in `beforeEach` |
 | `src/flaky-real-bug.test.ts` | real-bug | Fix the off-by-one in `countItems` |
 
-Per-test detail is in [`runs/report.md`](runs/report.md). The recorded run has a
+Per-test detail is in [runs/report.md](runs/report.md). The recorded run has a
 full stop and resume: the worker stopped at 11:15:17 PM, resumed at 2:30:11 AM,
-and continued from the start of cycle 13.
+and continued from the start of cycle 13. See [runs/morning-report.md](runs/morning-report.md).
 
-## Quickstart
+## Quick start
 
 ### Prerequisites
 
@@ -93,12 +130,12 @@ Open http://127.0.0.1:8787/. The dashboard is read-only over `runs/`.
 
 ```bash
 cd testtrust
-npx tsx run-6-hour.ts
+npm run run
 ```
 
 The default window is six hours. Do not delete `runs/omega-run.json`,
 `runs/omega-checkpoint.json`, or `runs/state.json` if you want crash recovery.
-For a detached PowerShell window, see [`docs/runbook.md`](docs/runbook.md).
+For a detached PowerShell window, see [docs/runbook.md](docs/runbook.md).
 
 ### Run the tests
 
@@ -117,61 +154,43 @@ cd ../dashboard && npm run typecheck && npm test
 cd ../testtrust && npm test
 ```
 
-## How it works
+## Repository layout
 
 ```
-Detect -> Diagnose -> Fix -> Verify -> Report
-```
-
-1. **Detect** runs the `target-app` Vitest suite 10 times per cycle, parses every
-   result, and ranks flaky tests in `runs/queue.json`. A test that fails every
-   run is flagged as a real bug, not a flake.
-2. **Diagnose** classifies each queued test in `runs/diagnosis/` as randomness,
-   date-time, shared-state, order, timing, network, race, or real-bug.
-3. **Fix** sends a focused prompt to Tirion in build mode. The prompt forbids
-   deleting, skipping, or weakening tests. Failed edits are rolled back.
-4. **Verify** runs anti-cheat checks (no `.skip`, `.todo`, or `xit`, no trivial
-   assertions, tests and assertions must remain), repeats each fixed test five
-   times, and writes `runs/verification/`.
-5. **Report** writes `runs/report.json` and `runs/report.md` with the flake-rate
-   headline, per-test status, anti-cheat flags, and the Sonar gate result.
-
-**Omega** (`@future-agi/omega-core`) runs the agents as one workflow in
-`testtrust/lib/night-shift.ts` (`defineWorkflow` + `toolStep` +
-`AgentWorkflowRunner`). Omega checkpoints every superstep through
-`onCheckpoint`. **Tirion** applies the code edits for the Fixer. The **Sonar
-gate** reads the real SonarQube Cloud quality gate and open issue count and
-writes `runs/sonar-gate.json`.
-
-### Crash recovery
-
-The worker writes checkpoints after every workflow step to
-`runs/omega-checkpoint.json` and keeps crash history in `runs/state.json`.
-When the worker starts again:
-
-- If the run is still `running`, it continues the same run ID and moves the end
-  time forward by the time the worker was down.
-- If a saved Omega checkpoint matches the run ID and cycle, it resumes from the
-  checkpoint's `nextNodeIds`. Completed steps are not run again.
-- The recovery is logged as `run.resumed`, `recovery.resumed`, and
-  `workflow.resumed` in `runs/logs/night-shift.jsonl`.
-
-`scripts/pull-the-plug-test.mjs` proves this with real processes. It starts the
-worker, kills it during the Verifier step, restarts it, and checks the logs and
-checkpoint. The steps after resume are Verifier, Sonar gate, and Reporter.
-
-## Repository structure
-
-```
-assets/       Dashboard screenshot placeholder (add assets/dashboard-screenshot.png)
+assets/       Dashboard screenshot placeholder
 dashboard/    Read-only dashboard server and UI over runs/
-docs/         Architecture notes and runbook
-runs/         Recorded run evidence: logs, reports, queue, fixes, verification
-scripts/      Start script, demo script, pull-the-plug test
+docs/         Architecture notes, runbook, and demo script
+runs/         Recorded run evidence (read-only)
+runs_backup/  Backup copy of run artifacts
+scripts/      Start script, demo script, and pull-the-plug test
 target-app/   50-test Vitest app with seeded flaky tests
 testtrust/    Omega workflow, agents, checkpoint helpers, scheduler, tests
-.github/      CI workflow, pull request template, issue templates
+.github/      CI workflow, pull request template, and issue templates
 ```
+
+## Demo
+
+- Demo video: not recorded yet (placeholder).
+- Demo script outline: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+- Morning report: [runs/morning-report.md](runs/morning-report.md).
+
+## Rubric mapping
+
+| Category | Points | Evidence |
+| --- | --- | --- |
+| Tirion + SonarQube | 25 | Fixer calls Tirion in build mode; Sonar gate reads the real SonarQube Cloud gate; `runs/sonar-gate.json` shows PASS, 84.9% coverage, 0 issues |
+| Omega | 25 | Workflow in `testtrust/lib/night-shift.ts` (`defineWorkflow` + `toolStep` + `AgentWorkflowRunner`); checkpoints via `onCheckpoint`; `runs/omega-checkpoint.json` |
+| Integration | 20 | Detect -> investigate -> fix -> verify -> report loop; dashboard reads `runs/`; CI workflow in `.github/workflows/ci.yml` |
+| Real-team unattended viability | 20 | 6-hour unattended run; crash resume verified; heartbeats and morning report recorded |
+| Demo video | 10 | Demo script outline in `docs/DEMO_SCRIPT.md`; demo video not recorded yet |
+
+## Safety and reproducibility
+
+- `runs/` is preserved as read-only evidence. Do not edit, move, delete, or
+  regenerate files under `runs/`.
+- Do not pass `--fresh` during demos; it would discard the recorded run state.
+- The dashboard is read-only over `runs/`.
+- Commands are the scripts defined in `package.json`.
 
 ## Docs
 
@@ -185,7 +204,6 @@ testtrust/    Omega workflow, agents, checkpoint helpers, scheduler, tests
   and anti-cheat status.
 - [Build log](BUILD_LOG.md): chronological record of the build.
 - SonarQube Cloud project: https://sonarcloud.io/project/overview?id=Kunal-deadlock_TestTrust
-- Demo video: not recorded yet.
 
 ## Limitations
 

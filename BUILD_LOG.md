@@ -17,6 +17,7 @@ Chronological build log. Dates are the real commit dates from `git log` (`%ad`, 
 | 2026-12-22 | Dashboard theme | Themeable UI with dark/light modes and system fonts. |
 | 2026-12-22 | Omega workflow | Run agents as an Omega workflow with crash-safe resume (checkpointing, heartbeats, JSONL logs). |
 | 2026-12-22 | Sonar quality | Clear remaining Sonar findings and add agent tests. |
+| 2026-12-23 | Final submission | Merge to main (commit d2e959c); dashboard coverage 96.81%; green CI on PR #3; tag v1.0.0. |
 
 ## Run log summary
 
