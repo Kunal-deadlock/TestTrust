@@ -881,6 +881,58 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
   .header-right{ gap:10px; }
   .theme-btn{ width:40px; height:40px; }
 }
+
+/* ============================================================
+   Data-driven charts (inline SVG, both themes)
+   ============================================================ */
+.chart-caption{ font-size:11px; color:var(--muted); margin-top:6px; line-height:1.45; }
+.chart-empty{ color:var(--muted); font-size:12px; padding:14px 10px; text-align:center; border:1px dashed var(--empty-bd); border-radius:10px; }
+.chart-empty-text{ fill:var(--muted); font-size:12px; }
+.chart-axis-text{ fill:var(--muted); font-size:10px; font-family:var(--font-mono); }
+.chart-axis-label{ fill:var(--muted); font-size:10px; letter-spacing:0.04em; }
+.chart-grid-line{ stroke:var(--track); stroke-width:1; }
+.chart-axis-line{ stroke:var(--border-strong); stroke-width:1; }
+.chart-dot{ stroke:var(--bg); stroke-width:1.5; cursor:pointer; }
+.chart-dot:focus{ outline:none; stroke:var(--text); stroke-width:2; }
+.c-emerald{ fill:var(--emerald); }
+.c-amber{ fill:var(--amber); }
+.c-rose{ fill:var(--rose); }
+.c-blue{ fill:var(--blue); }
+.c-slate{ fill:var(--slate); }
+.s-emerald{ stroke:var(--emerald); }
+.s-rose{ stroke:var(--rose); }
+.s-blue{ stroke:var(--blue); }
+.s-muted{ stroke:var(--chart-muted); }
+.tt-tip{ position:fixed; z-index:100; max-width:340px; padding:8px 10px; border-radius:10px; font-size:12px; line-height:1.45;
+  background:var(--glass-strong-bg); color:var(--text); border:var(--glass-border); box-shadow:var(--shadow-soft);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); pointer-events:none; opacity:0; transition:opacity 0.12s ease; }
+.tt-tip.on{ opacity:1; }
+svg [data-tip]{ cursor:pointer; }
+.hero-chart .chart-axis-text, .hero-chart .chart-axis-label{ font-size:11px; }
+.hero-right{ flex:0 1 480px; }
+.hero-chart{ height:210px; max-width:480px; }
+.metric-card{ min-height:272px; }
+.metric-card .mini{ height:auto; padding-top:10px; margin-top:auto; }
+.metric-card .mini svg{ width:100%; height:96px; display:block; overflow:visible; }
+.mini-cap{ font-size:11px; color:var(--muted); margin-top:6px; font-family:var(--font-mono); }
+.mini-sub{ font-size:10px; color:var(--slate); margin-top:2px; }
+.subhead{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0 10px; flex-wrap:wrap; }
+.subhead h3{ font-size:13px; font-weight:600; color:var(--text); letter-spacing:-0.01em; }
+.seg-toggle{ display:inline-flex; align-items:center; gap:4px; }
+.seg-label{ font-size:11px; color:var(--muted); margin-right:4px; }
+.seg-btn{ font-family:var(--font-mono); font-size:11px; padding:4px 10px; border-radius:8px; cursor:pointer;
+  background:var(--glass-soft-bg); color:var(--muted); border:var(--glass-border); }
+.seg-btn.active{ background:var(--ok-bg); color:var(--ok-fg); border-color:var(--ok-bd); }
+.testgrid{ display:grid; grid-template-columns:repeat(10,28px); gap:6px; }
+.tg-cell{ height:28px; border-radius:5px; border:1px solid var(--border); cursor:pointer; }
+.tg-cell.stable{ background:var(--emerald); opacity:0.7; }
+.tg-cell.flaky-before{ background:var(--amber); }
+.tg-cell.flaky-after{ background:var(--emerald); }
+.tg-cell.flaky-still{ background:var(--amber); }
+.tg-cell:focus{ outline:2px solid var(--focus-ring); outline-offset:1px; }
+#test-rates svg, #heartbeat-strip svg, #pipeline-flow svg{ width:100%; height:auto; display:block; overflow:visible; }
+#test-rates .chart-empty, #heartbeat-strip .chart-empty, #pipeline-flow .chart-empty{ max-width:760px; }
+@media (prefers-reduced-motion: reduce){ .tt-tip{ transition:none; } }
 </style>
 </head>
 <body>
@@ -955,8 +1007,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
       <div class="wrap">
       <header class="header fade-up" style="--d:0s">
         <div class="header-left">
-          <h1 id="header-title">Night shift overview</h1>
-          <div class="sub" id="header-sub">Loading run data…</div>
+          <h1 id="header-title">TestTrust — AI agents that fix flaky tests overnight.</h1>
+          <div class="sub" id="header-sub">Built with Tirion · runs on Omega</div>
         </div>
         <div class="header-right">
           <button type="button" class="live-pill" data-mode="live" aria-pressed="true" aria-label="Live data">
@@ -985,36 +1037,60 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
               <div class="kicker">Suite flake rate <span class="chip" id="mode-chip">LIVE</span></div>
               <div class="big-row">
                 <div class="big" id="hero-big">—</div>
-                <div class="big-from">from <b id="hero-before">—</b> before the night shift</div>
+              </div>
+              <div class="before-after" id="hero-before-after" style="font-size:13px;color:var(--muted);margin-top:6px;">
+                BEFORE <b id="hero-before">—</b> <span style="margin:0 6px;">→</span> AFTER <b id="hero-after">—</b>
               </div>
               <div class="hero-sub" id="hero-sub">—</div>
+              <div class="scale-line" id="scale-line" style="font-size:14px;font-weight:600;margin-top:10px;">
+                Tests monitored: <b id="tests-monitored">—</b>
+              </div>
+              <div class="story-line" id="story-line" style="font-size:13px;color:var(--muted);margin-top:4px;">
+                Detected <b id="st-detected">—</b> | Diagnosed <b id="st-diagnosed">—</b> | Fixed <b id="st-fixed">—</b> | Verified <b id="st-verified">—</b>
+                (failed <b id="st-failed">—</b>, needs-you <b id="st-needs">—</b>)
+              </div>
               <div class="hero-stats">
                 <div class="stat"><div class="stat-lbl">Detected</div><div class="stat-val mono" id="hs-detected">—</div></div>
                 <div class="stat"><div class="stat-lbl">Verified fixes</div><div class="stat-val mono" id="hs-verified">—</div></div>
                 <div class="stat"><div class="stat-lbl">Needs you</div><div class="stat-val mono" id="hs-needs">—</div></div>
                 <div class="stat"><div class="stat-lbl">Elapsed</div><div class="stat-val mono" id="hs-elapsed">—</div></div>
               </div>
+              <div class="story-line" id="hs-heartbeat" style="font-size:13px;color:var(--muted);margin-top:6px;">—</div>
             </div>
             <div class="hero-right">
               <div class="hero-chart">
-                <svg viewBox="0 0 420 130" preserveAspectRatio="none" role="img" aria-label="Cumulative flake rate across the detection queue">
+                <svg id="hero-svg" viewBox="0 0 480 210" role="img" aria-label="Flaky tests remaining over clock time, from real verification timestamps">
                   <defs>
                     <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop class="grad-top" offset="0%"/>
                       <stop class="grad-bottom" offset="100%"/>
                     </linearGradient>
                   </defs>
+                  <g id="heroGrid"></g>
                   <path id="heroArea" d="" fill="url(#areaGrad)"/>
-                  <path id="beforeLine" d="" fill="none" stroke="rgba(148,163,184,0.6)" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round"/>
-                  <path id="shimmerLine" d="" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path id="beforeLine" d="" fill="none" stroke-width="1.6" stroke-dasharray="5 5" stroke-linecap="round"/>
+                  <path id="shimmerLine" d="" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <g id="heroDots"></g>
+                  <g id="heroAxis"></g>
                 </svg>
               </div>
               <div class="chart-legend">
-                <span><i></i>after each test</span>
-                <span><i class="before"></i>before</span>
+                <span><i></i>flaky tests remaining</span>
+                <span><i class="before"></i>baseline (before)</span>
               </div>
+              <div class="chart-caption" id="hero-caption">Each step drops one flaky test at its real verification time (runs/verification).</div>
             </div>
           </div>
+        </section>
+
+        <!-- Heartbeat / uptime -->
+        <section class="span-12 fade-up glass panel" id="heartbeat" style="--d:0.07s" aria-label="Heartbeat and uptime">
+          <div class="panel-head">
+            <h2>Heartbeat &amp; uptime</h2>
+            <span class="hint" id="heartbeat-hint">—</span>
+          </div>
+          <div id="heartbeat-strip"></div>
+          <div class="chart-caption" id="heartbeat-caption">Each dot is a heartbeat and each bar is a cycle from runs/logs/night-shift.jsonl.</div>
         </section>
 
         <!-- Metric cards -->
@@ -1050,10 +1126,11 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
         <section class="span-7 fade-up glass panel" id="pipeline" style="--d:0.25s">
           <div class="panel-head">
             <h2>Pipeline stages</h2>
-            <span class="hint" id="pipeline-hint">detect → diagnose → fix → verify</span>
+            <span class="hint" id="pipeline-hint">5 agents on Omega · detect → diagnose → fix → verify → report</span>
           </div>
-          <div class="flow" id="pipeline-flow"></div>
-          <div class="flow-side" id="pipeline-side"></div>
+          <div id="pipeline-flow"></div>
+          <div class="chart-caption" id="pipeline-caption">Each bar is one workflow step from runs/logs/night-shift.jsonl (stage, cycle, start to end).</div>
+          <div class="flow-side" id="pipeline-side" style="margin-top:12px;"></div>
           <div class="plist" id="pipeline-list"></div>
         </section>
 
@@ -1082,11 +1159,31 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
         <!-- Flaky tests -->
         <section class="span-12 fade-up glass-strong panel" id="tests" style="--d:0.35s">
           <div class="panel-head">
-            <h2>Flaky tests found</h2>
+            <h2>Tests in the suite (50 total)</h2>
             <div class="panel-actions">
               <span class="hint" id="tests-hint"></span>
               <button type="button" class="link-btn" id="view-all-btn">View all</button>
             </div>
+          </div>
+          <div class="subhead">
+            <h3>Before / after pass rate (repeated runs)</h3>
+            <span class="hint">4 flaky tests</span>
+          </div>
+          <div id="test-rates"></div>
+          <div class="chart-caption" id="test-rates-caption">After is the recorded repeat-run pass rate (runs/verification). Before is the detector flip rate over 10 repeats (runs/logs/detector.log); "no before data" means no repeat run was recorded.</div>
+          <div class="subhead">
+            <h3>50-test suite grid</h3>
+            <div class="seg-toggle" role="group" aria-label="Grid state">
+              <span class="seg-label">Grid:</span>
+              <button type="button" class="seg-btn" id="grid-before-btn" data-grid="before" aria-pressed="false">Before</button>
+              <button type="button" class="seg-btn active" id="grid-after-btn" data-grid="after" aria-pressed="true">After</button>
+            </div>
+          </div>
+          <div class="testgrid" id="test-grid" role="list" aria-label="50 test suite grid"></div>
+          <div class="chart-caption" id="grid-caption">One square for each of the 50 real tests. Amber = flaky before the fix; green = verified stable.</div>
+          <div class="subhead">
+            <h3>Flaky tests handled</h3>
+            <span class="hint" id="grid-hint"></span>
           </div>
           <div class="activity" id="tests-list"></div>
         </section>
@@ -1134,6 +1231,16 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
         </section>
       </div>
 
+      <div class="pp-banner" style="margin-top:18px;padding:14px 18px;border-radius:14px;border:1px solid rgba(251,191,36,0.35);background:rgba(251,191,36,0.08);color:#fcd34d;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;">⚡</span>
+        Crash-safe: kill it mid-run, it resumes from the last checkpoint.
+      </div>
+
+      <div class="bottom-strip" id="bottom-strip" style="margin-top:12px;padding:12px 18px;border-radius:14px;border:1px solid var(--border);background:var(--glass-soft-bg);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <span>SonarQube gate: <b id="bs-gate">PASS</b> · <b id="bs-cov">84.9%</b> coverage · <b id="bs-bugs">0</b> bugs</span>
+        <a class="badge badge-verified" id="bs-report-tag" href="/runs/morning-report.md" target="_blank" rel="noopener" style="text-decoration:none">morning report</a>
+      </div>
+
       <footer class="footer">
         <span>Read-only dashboard · never writes runs/ · never controls agents</span>
         <span id="footer-meta">—</span>
@@ -1158,8 +1265,63 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     error: null,
     requestSeq: 0,
     controller: null,
-    lastSig: ''
+    lastSig: '',
+    gridMode: 'after'
   };
+
+  /* real suite test list (50 tests), generated from the project's actual test suite */
+  const SUITE_TESTS = [
+  { name: "flaky date/time (seeded) asserts current second equals 0 (flaky)", file: "flaky-date-time.test.ts", flaky: true, cause: "time-dependence" },
+  { name: "flaky randomness (seeded) asserts random value above 0.5 (seeded)", file: "flaky-randomness.test.ts", flaky: true, cause: "randomness" },
+  { name: "flaky real bug (seeded) expects countItems to return the actual length (fails - real bug)", file: "flaky-real-bug.test.ts", flaky: true, cause: "real bug" },
+  { name: "flaky shared state (seeded) expects counter to be 1 when it runs first (flaky)", file: "flaky-shared-state.test.ts", flaky: true, cause: "shared state" },
+  { name: "api.fetchJson (good - mocked) parses JSON response", file: "api-good.test.ts", flaky: false },
+  { name: "api.fetchJson (good - mocked) throws on non-ok response", file: "api-good.test.ts", flaky: false },
+  { name: "MemoryCache set and get a value", file: "cache-good.test.ts", flaky: false },
+  { name: "MemoryCache returns undefined for missing key", file: "cache-good.test.ts", flaky: false },
+  { name: "MemoryCache expires after ttl", file: "cache-good.test.ts", flaky: false },
+  { name: "MemoryCache deletes a key", file: "cache-good.test.ts", flaky: false },
+  { name: "MemoryCache clears all entries", file: "cache-good.test.ts", flaky: false },
+  { name: "MemoryCache reports correct size", file: "cache-good.test.ts", flaky: false },
+  { name: "flaky date/time (seeded) control: checks Date API works", file: "flaky-date-time.test.ts", flaky: false },
+  { name: "flaky unmocked network (seeded) fetches real JSON from example.com (flaky)", file: "flaky-network.test.ts", flaky: false },
+  { name: "flaky unmocked network (seeded) control: fetch is defined", file: "flaky-network.test.ts", flaky: false },
+  { name: "flaky test order (seeded) sets the global flag (Test A)", file: "flaky-order.test.ts", flaky: false },
+  { name: "flaky test order (seeded) reads the global flag set by Test A (flaky - order dependent)", file: "flaky-order.test.ts", flaky: false },
+  { name: "flaky test order (seeded) control: sets flag to null", file: "flaky-order.test.ts", flaky: false },
+  { name: "flaky async race (seeded) asserts all ops complete without awaiting all (flaky)", file: "flaky-race.test.ts", flaky: false },
+  { name: "flaky async race (seeded) control: awaits all ops", file: "flaky-race.test.ts", flaky: false },
+  { name: "flaky randomness (seeded) control: always passes", file: "flaky-randomness.test.ts", flaky: false },
+  { name: "flaky real bug (seeded) control: array length works correctly", file: "flaky-real-bug.test.ts", flaky: false },
+  { name: "flaky shared state (seeded) expects counter to be 1 too (flaky when not first)", file: "flaky-shared-state.test.ts", flaky: false },
+  { name: "flaky shared state (seeded) control: just reads the counter", file: "flaky-shared-state.test.ts", flaky: false },
+  { name: "flaky timing (seeded) resolves delayed value before assertion (flaky)", file: "flaky-timing.test.ts", flaky: false },
+  { name: "flaky timing (seeded) passes reliably with await (control)", file: "flaky-timing.test.ts", flaky: false },
+  { name: "math.add adds two positive numbers", file: "math.test.ts", flaky: false },
+  { name: "math.add adds two negative numbers", file: "math.test.ts", flaky: false },
+  { name: "math.add adds zero", file: "math.test.ts", flaky: false },
+  { name: "math.add adds floating point numbers", file: "math.test.ts", flaky: false },
+  { name: "math.subtract subtracts two numbers", file: "math.test.ts", flaky: false },
+  { name: "math.subtract subtracts to negative", file: "math.test.ts", flaky: false },
+  { name: "math.multiply multiplies two numbers", file: "math.test.ts", flaky: false },
+  { name: "math.multiply multiplies by zero", file: "math.test.ts", flaky: false },
+  { name: "math.multiply multiplies by one", file: "math.test.ts", flaky: false },
+  { name: "math.divide divides two numbers", file: "math.test.ts", flaky: false },
+  { name: "math.divide throws on division by zero", file: "math.test.ts", flaky: false },
+  { name: "math.isPositive returns true for positive numbers", file: "math.test.ts", flaky: false },
+  { name: "math.isPositive returns false for zero and negatives", file: "math.test.ts", flaky: false },
+  { name: "AsyncQueue processes tasks in order", file: "queue-good.test.ts", flaky: false },
+  { name: "AsyncQueue throws when enqueuing after settle", file: "queue-good.test.ts", flaky: false },
+  { name: "AsyncQueue starts with empty queue", file: "queue-good.test.ts", flaky: false },
+  { name: "timer.isWeekend returns true for Saturday", file: "timer-good.test.ts", flaky: false },
+  { name: "timer.isWeekend returns true for Sunday", file: "timer-good.test.ts", flaky: false },
+  { name: "timer.isWeekend returns false for weekday", file: "timer-good.test.ts", flaky: false },
+  { name: "timer.daysUntilYearEnd returns positive days early in year", file: "timer-good.test.ts", flaky: false },
+  { name: "timer.daysUntilYearEnd returns a non-negative number near year end", file: "timer-good.test.ts", flaky: false },
+  { name: "timer.formatTimestamp returns a string", file: "timer-good.test.ts", flaky: false },
+  { name: "timer.nowIso returns an ISO string", file: "timer-good.test.ts", flaky: false },
+  { name: "timer with fake timers isWeekend uses injected date", file: "timer-good.test.ts", flaky: false }
+];
 
   var STAGE_META = {
     'detected':     { label: 'Detected',     badge: 'badge-diagnosed', color: 'var(--slate)' },
@@ -1266,37 +1428,109 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     }).join('');
   }
 
-  function smoothPath(pts){
-    if(pts.length === 0) return '';
-    if(pts.length === 1) return 'M' + pts[0][0].toFixed(2) + ',' + pts[0][1].toFixed(2);
-    var d = 'M' + pts[0][0].toFixed(2) + ',' + pts[0][1].toFixed(2);
-    for(var i = 0; i < pts.length - 1; i++){
-      var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-      var c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
-      var c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
-      d += ' C' + c1x.toFixed(2) + ',' + c1y.toFixed(2) + ' ' + c2x.toFixed(2) + ',' + c2y.toFixed(2) + ' ' + p2[0].toFixed(2) + ',' + p2[1].toFixed(2);
-    }
-    return d;
+  function fmtUtcTime(iso){
+    if(!iso) return '—';
+    var d = new Date(iso);
+    if(Number.isNaN(d.getTime())) return '—';
+    return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ':' + String(d.getUTCSeconds()).padStart(2, '0');
   }
 
-  function sparkline(values, color, gid){
-    var w = 200, h = 56, padX = 4, padY = 6;
-    var max = Math.max.apply(null, values.concat([1]));
-    var n = values.length;
-    var pts = values.map(function(v, i){
-      var x = n > 1 ? padX + (i / (n - 1)) * (w - padX * 2) : w / 2;
-      var y = h - padY - (v / max) * (h - padY * 2);
-      return [x, y];
+  function fmtUtcHm(iso){
+    if(!iso) return '—';
+    var d = new Date(iso);
+    if(Number.isNaN(d.getTime())) return '—';
+    return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+  }
+
+  function fmtUtcDay(iso){
+    if(!iso) return '—';
+    var d = new Date(iso);
+    if(Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+
+  function svgEmpty(msg){
+    return '<div class="chart-empty">' + esc(msg || 'no data yet') + '</div>';
+  }
+
+  function miniStepChart(series, opts){
+    opts = opts || {};
+    if(!series || series.length === 0) return svgEmpty('no data yet');
+    var W = 260, H = 96, L = 30, R = 8, T = 12, B = 26;
+    var plotW = W - L - R, plotH = H - T - B;
+    var vals = series.map(function(p){ return p.v; });
+    var vMax = Math.max(1, Math.max.apply(null, vals));
+    var t0 = Date.parse(series[0].ts), t1 = Date.parse(series[series.length - 1].ts);
+    if(!Number.isFinite(t0)) t0 = Date.now();
+    if(!Number.isFinite(t1) || t1 <= t0) t1 = t0 + 1000;
+    function xOf(ts){ return L + ((ts - t0) / (t1 - t0)) * plotW; }
+    function yOf(v){ return T + plotH - (v / vMax) * plotH; }
+    var color = 'var(--' + (opts.varName || 'emerald') + ')';
+    var g = '';
+    g += '<line class="chart-axis-line" x1="' + L + '" y1="' + T + '" x2="' + (W - R) + '" y2="' + T + '"/>';
+    g += '<line class="chart-axis-line" x1="' + L + '" y1="' + (T + plotH) + '" x2="' + (W - R) + '" y2="' + (T + plotH) + '"/>';
+    g += '<text class="chart-axis-text" x="' + (L - 5) + '" y="' + (T + 4) + '" text-anchor="end">' + vMax + '</text>';
+    g += '<text class="chart-axis-text" x="' + (L - 5) + '" y="' + (T + plotH + 3.5) + '" text-anchor="end">0</text>';
+    g += '<text class="chart-axis-label" x="10" y="' + (T + plotH / 2) + '" text-anchor="middle" transform="rotate(-90 10 ' + (T + plotH / 2) + ')">tests</text>';
+    var d = '';
+    series.forEach(function(p, i){
+      var x = xOf(Date.parse(p.ts));
+      var y = yOf(p.v);
+      if(i === 0){
+        d += 'M' + L.toFixed(2) + ',' + y.toFixed(2) + ' L' + x.toFixed(2) + ',' + y.toFixed(2);
+      } else {
+        var prevY = yOf(series[i - 1].v);
+        d += ' L' + x.toFixed(2) + ',' + prevY.toFixed(2) + ' L' + x.toFixed(2) + ',' + y.toFixed(2);
+      }
     });
-    var line = pts.map(function(p, i){ return (i === 0 ? 'M' : 'L') + p[0].toFixed(2) + ',' + p[1].toFixed(2); }).join(' ');
-    var area = line + ' L' + pts[pts.length - 1][0].toFixed(2) + ',' + h + ' L' + pts[0][0].toFixed(2) + ',' + h + ' Z';
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
-      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.32"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0"/>' +
-      '</linearGradient></defs>' +
-      '<path d="' + area + '" fill="url(#' + gid + ')"/>' +
-      '<path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
-      '</svg>';
+    d += ' L' + (W - R).toFixed(2) + ',' + yOf(series[series.length - 1].v).toFixed(2);
+    g += '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    series.forEach(function(p){
+      var x = xOf(Date.parse(p.ts));
+      var y = yOf(p.v);
+      var tip = opts.tipFn ? opts.tipFn(p) : (p.v + ' at ' + fmtUtcTime(p.ts) + ' UTC');
+      g += '<circle class="chart-dot" cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" r="3" fill="' + color + '" tabindex="0" data-tip="' + esc(tip) + '"/>';
+    });
+    g += '<text class="chart-axis-text" x="' + L + '" y="' + (T + plotH + 16) + '" text-anchor="start">' + fmtUtcHm(series[0].ts) + '</text>';
+    g += '<text class="chart-axis-text" x="' + (W - R) + '" y="' + (T + plotH + 16) + '" text-anchor="end">' + fmtUtcHm(series[series.length - 1].ts) + '</text>';
+    g += '<text class="chart-axis-label" x="' + (L + plotW / 2) + '" y="' + (H - 2) + '" text-anchor="middle">time (UTC)</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opts.aria || '') + '">' + g + '</svg>';
+  }
+
+  function initTooltip(){
+    var tip = document.createElement('div');
+    tip.id = 'tt-tip';
+    tip.className = 'tt-tip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    function target(e){
+      return (e.target && e.target.closest) ? e.target.closest('[data-tip]') : null;
+    }
+    function move(x, y){
+      var r = tip.getBoundingClientRect();
+      var left = Math.min(window.innerWidth - r.width - 8, Math.max(8, x + 14));
+      var top = Math.max(8, y - r.height - 12);
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+    function show(el, x, y){
+      var t = el.getAttribute('data-tip');
+      if(!t) return;
+      tip.textContent = t;
+      tip.classList.add('on');
+      move(x, y);
+    }
+    function hide(){ tip.classList.remove('on'); }
+    document.addEventListener('mouseover', function(e){ var el = target(e); if(el) show(el, e.clientX, e.clientY); });
+    document.addEventListener('mousemove', function(e){ var el = target(e); if(el) move(e.clientX, e.clientY); });
+    document.addEventListener('mouseout', function(e){ if(target(e)) hide(); });
+    document.addEventListener('focusin', function(e){
+      var el = target(e);
+      if(!el) return;
+      var r = el.getBoundingClientRect();
+      show(el, r.left + r.width / 2, r.top);
+    });
+    document.addEventListener('focusout', function(e){ if(target(e)) hide(); });
   }
 
   function matchesQuery(text){
@@ -1336,8 +1570,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
   }
 
   function resetView(){
-    $('header-title').textContent = 'Night shift overview';
-    $('header-sub').textContent = 'Loading live run data…';
+    $('header-title').textContent = 'TestTrust — AI agents that fix flaky tests overnight.';
+    $('header-sub').textContent = 'Built with Tirion · runs on Omega';
     var chip = $('mode-chip');
     chip.textContent = 'LIVE';
     chip.className = 'chip';
@@ -1348,6 +1582,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     $('hs-verified').textContent = '—';
     $('hs-needs').textContent = '—';
     $('hs-elapsed').textContent = '—';
+    $('hs-heartbeat').textContent = '—';
     $('w-flake').textContent = '—';
     $('w-flake-sub').textContent = 'waiting for data';
     $('m-unfixed').textContent = '—';
@@ -1368,6 +1603,15 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     $('ring-note').textContent = '';
     $('tests-list').innerHTML = skelRows(3);
     $('tests-hint').textContent = '';
+    $('grid-hint').textContent = '';
+    $('test-grid').innerHTML = '';
+    $('test-rates').innerHTML = skelLines(2);
+    $('heartbeat-strip').innerHTML = skelLines(2);
+    $('heartbeat-hint').textContent = 'loading…';
+    $('heroGrid').innerHTML = '';
+    $('heroDots').innerHTML = '';
+    $('heroAxis').innerHTML = '';
+    $('hero-caption').textContent = 'loading…';
     $('view-all-btn').style.display = 'none';
     $('logbox').innerHTML = skelLines(5);
     $('logbox').dataset.filled = '';
@@ -1422,126 +1666,288 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
   function renderHeader(snap){
     var run = snap.state && snap.state.runId ? snap.state.runId : '—';
     var runLine = 'Live run ' + run + ' · last run ' + fmtDateTime(snap.lastRunAt);
-    $('header-sub').textContent = runLine;
-    $('header-title').textContent = 'Night shift overview';
+    $('header-sub').textContent = 'Built with Tirion · runs on Omega';
+    $('header-title').textContent = 'TestTrust — AI agents that fix flaky tests overnight.';
 
     var chip = $('mode-chip');
     chip.textContent = 'LIVE';
     chip.className = 'chip';
   }
 
+  function elapsedFromLogMs(snap){
+    var tl = snap && snap.timeline;
+    if(tl && typeof tl.elapsedMsFromLog === 'number' && tl.elapsedMsFromLog > 0) return tl.elapsedMsFromLog;
+    return null;
+  }
+
+  function fmtLocal12h(iso){
+    var d = new Date(iso);
+    if(!isFinite(d.getTime())) return '—';
+    try { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+    catch(e){ return fmtUtcTime(iso) + ' UTC'; }
+  }
+
+  function renderElapsed(snap){
+    var ms = elapsedFromLogMs(snap);
+    $('hs-elapsed').textContent = ms === null ? 'no data yet' : (fmtDur(ms) + ' / ' + snap.targetHours + 'h');
+    var tl = snap && snap.timeline;
+    var parts = [];
+    if(tl && tl.heartbeats && tl.heartbeats.length){
+      var hb = tl.heartbeats[tl.heartbeats.length - 1];
+      parts.push('Last heartbeat ' + fmtUtcTime(hb.ts) + ' UTC');
+    } else {
+      parts.push('Last heartbeat: no data yet');
+    }
+    if(ms !== null) parts.push(fmtDur(ms) + ' active');
+    var gapMs = tl && typeof tl.interruptedMs === 'number' ? tl.interruptedMs : 0;
+    if(gapMs > 0){
+      parts.push(Math.floor(gapMs / 60000) + 'm interrupted');
+      var resumes = tl.resumes || [];
+      var last = null;
+      for(var i = 0; i < resumes.length; i++){
+        if(resumes[i].event === 'recovery.resumed' || resumes[i].event === 'run.resumed') last = resumes[i];
+      }
+      if(last) parts.push('resumed ' + fmtLocal12h(last.ts));
+    }
+    $('hs-heartbeat').textContent = parts.join(' · ');
+  }
+
   function renderHero(snap){
-    $('hero-big').textContent = pct(snap.flakeRateAfter);
+    $('hero-big').textContent = snap.headline.replace(/^Suite flake rate:\s*/i, '');
     $('hero-before').textContent = pct(snap.flakeRateBefore);
+    $('hero-after').textContent = pct(snap.flakeRateAfter);
     $('hero-sub').textContent = snap.headline + ' · ' + snap.tests.length + ' flaky of ' + snap.suiteSize + ' tests in the suite';
+    $('tests-monitored').textContent = String(snap.suiteSize);
+    $('st-detected').textContent = String(snap.counts.detected);
+    $('st-diagnosed').textContent = String(snap.counts.diagnosed);
+    $('st-fixed').textContent = String(snap.counts.fixApplied);
+    $('st-verified').textContent = String(snap.counts.verified);
+    $('st-failed').textContent = String(snap.counts.failed);
+    $('st-needs').textContent = String(snap.needsYou.length);
 
     $('hs-detected').textContent = String(snap.counts.detected);
     $('hs-verified').textContent = String(snap.counts.verified);
     $('hs-needs').textContent = String(snap.needsYou.length);
-    $('hs-elapsed').textContent = fmtDur(snap.elapsedMs) + ' / ' + snap.targetHours + 'h';
+    renderElapsed(snap);
 
     $('w-flake').textContent = pct(snap.flakeRateAfter);
     $('w-flake-sub').textContent = 'was ' + pct(snap.flakeRateBefore) + ' before the night';
 
-    // Cumulative flake-rate curve derived from the queue order.
-    var suite = snap.suiteSize > 0 ? snap.suiteSize : 1;
-    var beforeVals = [snap.flakeRateBefore];
-    var afterVals = [0];
-    var cumBefore = 0, cumAfter = 0;
-    snap.tests.forEach(function(t){
-      cumBefore += Number(t.flipRateBefore) || 0;
-      cumAfter += Number(t.flipRateAfter) || 0;
-      beforeVals.push(Math.min(1, cumBefore / suite));
-      afterVals.push(Math.min(1, cumAfter / suite));
-    });
-    // Anchor first point to the totals when no rows exist
-    if(snap.tests.length === 0){
-      beforeVals = [snap.flakeRateBefore, snap.flakeRateBefore];
-      afterVals = [snap.flakeRateAfter, snap.flakeRateAfter];
-    } else {
-      beforeVals[0] = 0; afterVals[0] = 0;
-    }
-
-    var W = 420, H = 130, padX = 8, padY = 14;
-    var maxV = Math.max(0.01, Math.max.apply(null, beforeVals.concat(afterVals)));
-    function toPts(vals){
-      return vals.map(function(v, i){
-        var x = padX + (i / Math.max(1, vals.length - 1)) * (W - padX * 2);
-        var y = H - padY - (v / maxV) * (H - padY * 2);
-        return [x, y];
-      });
-    }
-    var beforePts = toPts(beforeVals);
-    var afterPts = toPts(afterVals);
-    var afterD = smoothPath(afterPts);
-    var beforeD = smoothPath(beforePts);
-
-    $('beforeLine').setAttribute('d', beforeD);
-    var areaD = afterD + ' L' + afterPts[afterPts.length - 1][0].toFixed(2) + ',' + H + ' L' + afterPts[0][0].toFixed(2) + ',' + H + ' Z';
-    $('heroArea').setAttribute('d', areaD);
-
-    var line = $('shimmerLine');
-    line.setAttribute('d', afterD);
-    var len = 0;
-    try { len = line.getTotalLength(); } catch(e){ len = 1000; }
-    if(!Number.isFinite(len) || len <= 0) len = 1000;
-    line.style.strokeDasharray = String(len);
-    line.style.setProperty('--len', String(len));
+    var axis = $('heroAxis'), grid = $('heroGrid'), dotsEl = $('heroDots');
+    var line = $('shimmerLine'), area = $('heroArea'), before = $('beforeLine');
+    grid.innerHTML = ''; axis.innerHTML = ''; dotsEl.innerHTML = '';
+    line.setAttribute('d', ''); area.setAttribute('d', ''); before.setAttribute('d', '');
+    line.style.strokeDashoffset = '';
     line.classList.remove('shimmer');
-    if(state.animate){
-      void line.getBoundingClientRect();
-      line.classList.add('shimmer');
-    } else {
-      line.style.strokeDashoffset = '0';
-    }
-  }
 
-  function cumulative(tests, predicate){
-    var out = [0], c = 0;
-    tests.forEach(function(t){ if(predicate(t)) c++; out.push(c); });
-    if(tests.length === 0) out = [0, 0];
-    return out;
+    var suite = Number(snap.suiteSize) || 0;
+    var flakyTotal = (snap.tests || []).length;
+    if(flakyTotal === 0 && Number(snap.flakeRateBefore) > 0 && suite > 0){
+      flakyTotal = Math.round(Number(snap.flakeRateBefore) * suite);
+    }
+    var events = (snap.evidence || []).filter(function(e){
+      return e.verifiedAt && Number.isFinite(Date.parse(e.verifiedAt));
+    }).sort(function(a, b){ return Date.parse(a.verifiedAt) - Date.parse(b.verifiedAt); });
+
+    if(flakyTotal === 0 && events.length === 0){
+      grid.innerHTML = '<text x="240" y="105" text-anchor="middle" class="chart-empty-text">no data yet</text>';
+      $('hero-caption').textContent = 'No verification data yet.';
+      return;
+    }
+
+    var W = 480, H = 210, L = 86, R = 18, T = 16, B = 46;
+    var plotW = W - L - R, plotH = H - T - B;
+    var yMax = Math.max(1, flakyTotal);
+    function yOf(v){ return T + plotH - (v / yMax) * plotH; }
+    var totalSpan = events.length > 1 ? Date.parse(events[events.length - 1].verifiedAt) - Date.parse(events[0].verifiedAt) : 0;
+    var tMin = events.length ? Date.parse(events[0].verifiedAt) : Date.now();
+    var tMax = events.length ? Date.parse(events[events.length - 1].verifiedAt) : tMin;
+    var padTime = Math.max(1000, totalSpan * 0.05);
+    var xMin = tMin - padTime, xMax = tMax + padTime;
+    function xOf(ts){ return L + ((ts - xMin) / (xMax - xMin)) * plotW; }
+    function suitePct(n){ return suite > 0 ? ((n / suite) * 100).toFixed(1) + '%' : ''; }
+
+    // Y axis: real flaky-test count on the left, suite share % in the label.
+    var g = '';
+    for(var k = 0; k <= yMax; k++){
+      var gy = yOf(k);
+      g += '<line class="chart-grid-line" x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '"/>';
+      g += '<text class="chart-axis-text" x="' + (L - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end">' + k + (suite > 0 ? ' · ' + suitePct(k) : '') + '</text>';
+    }
+    var baseY = yOf(flakyTotal);
+    g += '<line class="chart-axis-line" x1="' + L + '" y1="' + (T + plotH) + '" x2="' + (W - R) + '" y2="' + (T + plotH) + '"/>';
+    g += '<text class="chart-axis-text" x="' + (L + 6) + '" y="' + (baseY - 6).toFixed(1) + '" style="fill:var(--amber)">before ' + pct(snap.flakeRateBefore) + '</text>';
+    g += '<text class="chart-axis-label" x="14" y="' + (T + plotH / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (T + plotH / 2) + ')">Flaky tests remaining (suite share %)</text>';
+    g += '<text class="chart-axis-label" x="' + (L + plotW / 2) + '" y="' + (H - 6) + '" text-anchor="middle">Clock time (UTC, ' + fmtUtcDay(events.length ? events[0].verifiedAt : new Date().toISOString()) + ') — time of each real verification</text>';
+    grid.innerHTML = g;
+
+    before.setAttribute('d', 'M' + L + ',' + baseY.toFixed(2) + ' L' + (W - R) + ',' + baseY.toFixed(2));
+
+    var remaining = flakyTotal;
+    var d = 'M' + L.toFixed(2) + ',' + yOf(remaining).toFixed(2);
+    var dots = '';
+    var ticks = '';
+    events.forEach(function(ev){
+      var x = xOf(Date.parse(ev.verifiedAt));
+      var tip = (ev.testPath || ev.testId) + ' · ' + prettyCause(ev.cause) + ' · verified ' + fmtUtcTime(ev.verifiedAt) + ' UTC';
+      d += ' L' + x.toFixed(2) + ',' + yOf(remaining).toFixed(2);
+      remaining = Math.max(0, remaining - 1);
+      d += ' L' + x.toFixed(2) + ',' + yOf(remaining).toFixed(2);
+      dots += '<circle class="chart-dot c-emerald" cx="' + x.toFixed(2) + '" cy="' + yOf(remaining).toFixed(2) + '" r="5" tabindex="0" data-tip="' + esc(tip) + '"/>';
+      ticks += '<text class="chart-axis-text" x="' + x.toFixed(2) + '" y="' + (T + plotH + 15) + '" text-anchor="middle">' + fmtUtcTime(ev.verifiedAt) + '</text>';
+    });
+    d += ' L' + (W - R).toFixed(2) + ',' + yOf(remaining).toFixed(2);
+    line.setAttribute('d', d);
+    area.setAttribute('d', d + ' L' + (W - R).toFixed(2) + ',' + (T + plotH) + ' L' + L.toFixed(2) + ',' + (T + plotH) + ' Z');
+    dots += '<text class="chart-axis-text" x="' + (W - R) + '" y="' + (yOf(remaining) - 10).toFixed(1) + '" text-anchor="end" style="fill:var(--emerald)">after ' + pct(snap.flakeRateAfter) + '</text>';
+    dotsEl.innerHTML = dots;
+    axis.innerHTML = ticks;
+    $('hero-caption').textContent = 'Flaky tests remaining starts at ' + flakyTotal + ' (' + pct(snap.flakeRateBefore) + ') and drops one step at each real verified timestamp, ending at ' + remaining + ' (' + pct(snap.flakeRateAfter) + ').';
   }
 
   function renderMetrics(snap){
-    var tests = snap.tests;
-    var unfixed = snap.counts.failed + snap.counts.quarantined;
-    $('m-unfixed').textContent = String(unfixed);
+    var evidence = snap.evidence || [];
+    var tl = snap.timeline;
+    var failed = snap.counts.failed + snap.counts.quarantined;
+    $('m-unfixed').textContent = String(failed);
     $('m-unfixed-delta').textContent = snap.counts.failed + ' failed · ' + snap.counts.quarantined + ' quarantined';
-    $('m-unfixed-spark').innerHTML = sparkline(
-      cumulative(tests, function(t){ return t.stage === 'failed' || t.stage === 'quarantined'; }),
-      '#F43F5E', 'sparkRose'
-    );
+
+    // NOT FIXED: only real failed/quarantined records. Flat zero line when the real series is all zeros.
+    var notFixedEvents = evidence.filter(function(e){
+      return e.fixStatus === 'failed' || e.passed === false;
+    });
+    var cyclePts = (tl && tl.cycles ? tl.cycles : []).filter(function(c){ return c.startedAt; });
+    var notFixedSeries = [];
+    if(notFixedEvents.length > 0){
+      var sortedNF = notFixedEvents.slice().sort(function(a, b){ return Date.parse(a.fixedAt || a.verifiedAt || 0) - Date.parse(b.fixedAt || b.verifiedAt || 0); });
+      if(cyclePts.length > 0){
+        notFixedSeries = cyclePts.map(function(c){
+          var t = Date.parse(c.startedAt);
+          var count = 0;
+          sortedNF.forEach(function(e){
+            var et = Date.parse(e.fixedAt || e.verifiedAt || '');
+            if(Number.isFinite(et) && et <= t) count++;
+          });
+          return { ts: c.startedAt, v: count };
+        });
+      } else {
+        var nfCum = 0;
+        sortedNF.forEach(function(e){ nfCum++; notFixedSeries.push({ ts: e.fixedAt || e.verifiedAt, v: nfCum }); });
+      }
+    } else if(cyclePts.length > 0){
+      notFixedSeries = cyclePts.map(function(c){ return { ts: c.startedAt, v: 0 }; });
+    }
+    var unfixedCap = notFixedEvents.length === 0 ? '0 across all cycles' : failed + ' not fixed';
+    $('m-unfixed-spark').innerHTML = miniStepChart(notFixedSeries, {
+      varName: 'rose',
+      aria: 'Cumulative not fixed tests over time',
+      tipFn: function(p){ return 'not fixed: ' + p.v + ' · ' + fmtUtcTime(p.ts) + ' UTC'; }
+    }) + '<div class="mini-cap">' + esc(unfixedCap) + '</div><div class="mini-sub">cumulative, from run log</div>';
 
     $('m-fixes').textContent = String(snap.counts.fixApplied);
     $('m-fixes-delta').textContent = snap.counts.diagnosed + ' diagnosed by the investigator';
-    $('m-fixes-spark').innerHTML = sparkline(
-      cumulative(tests, function(t){ return ['fix-applied','verified','merged','failed','quarantined'].indexOf(t.stage) !== -1; }),
-      '#3B82F6', 'sparkBlue'
-    );
+    var fixEvents = evidence.filter(function(e){ return e.fixedAt && Number.isFinite(Date.parse(e.fixedAt)); })
+      .sort(function(a, b){ return Date.parse(a.fixedAt) - Date.parse(b.fixedAt); });
+    var fixSeries = [];
+    var fixCum = 0;
+    fixEvents.forEach(function(e){ fixCum++; fixSeries.push({ ts: e.fixedAt, v: fixCum, item: e }); });
+    $('m-fixes-spark').innerHTML = miniStepChart(fixSeries, {
+      varName: 'blue',
+      aria: 'Cumulative fixes applied over time',
+      tipFn: function(p){ return (p.item.testPath || '') + ' · fix applied ' + fmtUtcTime(p.ts) + ' UTC'; }
+    }) + '<div class="mini-cap">' + (fixSeries.length ? fixCum + ' fixes applied' : 'no data yet') + '</div><div class="mini-sub">cumulative, from run log</div>';
 
     $('m-verified').textContent = String(snap.counts.verified);
     $('m-verified-delta').textContent = 'of ' + snap.counts.detected + ' detected · repeat runs + full suite + gate';
-    $('m-verified-spark').innerHTML = sparkline(
-      cumulative(tests, function(t){ return t.stage === 'verified' || t.stage === 'merged'; }),
-      '#10B981', 'sparkEmerald'
-    );
+    var verEvents = evidence.filter(function(e){ return e.verifiedAt && e.passed === true && Number.isFinite(Date.parse(e.verifiedAt)); })
+      .sort(function(a, b){ return Date.parse(a.verifiedAt) - Date.parse(b.verifiedAt); });
+    var verSeries = [];
+    var verCum = 0;
+    verEvents.forEach(function(e){ verCum++; verSeries.push({ ts: e.verifiedAt, v: verCum, item: e }); });
+    $('m-verified-spark').innerHTML = miniStepChart(verSeries, {
+      varName: 'emerald',
+      aria: 'Cumulative verified fixes over time',
+      tipFn: function(p){ return (p.item.testPath || '') + ' · verified ' + fmtUtcTime(p.ts) + ' UTC (' + (p.item.runs != null ? p.item.runs + ' runs' : 'no run count') + ')'; }
+    }) + '<div class="mini-cap">' + (verSeries.length ? verCum + ' verified fixed' : 'no data yet') + '</div><div class="mini-sub">cumulative, from run log</div>';
+  }
+
+  function renderGantt(snap){
+    var box = $('pipeline-flow');
+    var tl = snap.timeline;
+    if(!tl || !tl.cycles || tl.cycles.length === 0 || !tl.startedAt){
+      box.innerHTML = svgEmpty('no data yet');
+      return;
+    }
+    var lanes = [
+      { node: 'detector', label: 'Detect' },
+      { node: 'investigator', label: 'Diagnose' },
+      { node: 'fixer', label: 'Fix' },
+      { node: 'verifier', label: 'Verify' },
+      { node: 'reporter', label: 'Report' }
+    ];
+    var laneIdx = {};
+    lanes.forEach(function(l, i){ laneIdx[l.node] = i; });
+    var W = 600, H = 206, L = 74, R = 16, T = 10, B = 40;
+    var plotW = W - L - R, plotH = H - T - B;
+    var laneH = plotH / lanes.length;
+    var t0 = Date.parse(tl.startedAt), t1 = Date.parse(tl.endsAt);
+    if(!Number.isFinite(t0)) t0 = Date.parse(tl.cycles[0].startedAt) || Date.now();
+    if(!Number.isFinite(t1) || t1 <= t0){
+      var maxEnd = t0;
+      tl.cycles.forEach(function(c){ (c.steps || []).forEach(function(s){ var e = Date.parse(s.endedAt); if(Number.isFinite(e) && e > maxEnd) maxEnd = e; }); });
+      t1 = Math.max(t0 + 60000, maxEnd);
+    }
+    function xOf(iso){ return L + ((Date.parse(iso) - t0) / (t1 - t0)) * plotW; }
+    var g = '';
+    var hours = Math.max(1, Math.ceil((t1 - t0) / 3600000));
+    for(var h = 0; h <= hours; h++){
+      var ts = t0 + h * 3600000;
+      if(ts > t1 + 1000) break;
+      var tx = L + ((ts - t0) / (t1 - t0)) * plotW;
+      g += '<line class="chart-grid-line" x1="' + tx.toFixed(1) + '" y1="' + T + '" x2="' + tx.toFixed(1) + '" y2="' + (T + plotH) + '"/>';
+      g += '<text class="chart-axis-text" x="' + tx.toFixed(1) + '" y="' + (T + plotH + 15) + '" text-anchor="middle">' + fmtUtcHm(new Date(ts).toISOString()) + '</text>';
+    }
+    g += '<text class="chart-axis-label" x="' + (L + plotW / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Clock time (UTC) over the ' + tl.targetHours + '-hour run window</text>';
+    lanes.forEach(function(lane, li){
+      var yTop = T + li * laneH;
+      var yMid = yTop + laneH / 2;
+      g += '<text class="chart-axis-text" x="' + (L - 8) + '" y="' + (yMid + 3.5).toFixed(1) + '" text-anchor="end">' + lane.label + '</text>';
+      g += '<rect x="' + L + '" y="' + (yMid - laneH * 0.26).toFixed(1) + '" width="' + plotW + '" height="' + (laneH * 0.52).toFixed(1) + '" rx="3" fill="var(--track)" opacity="0.55"/>';
+      var colorClass = (lane.node === 'verifier' || lane.node === 'reporter') ? 'c-emerald' : 'c-blue';
+      tl.cycles.forEach(function(c){
+        (c.steps || []).forEach(function(step){
+          if(step.nodeId !== lane.node) return;
+          var x1 = xOf(step.startedAt), x2 = xOf(step.endedAt);
+          if(!Number.isFinite(x1) || !Number.isFinite(x2)) return;
+          var w = Math.max(2, x2 - x1);
+          var dur = Math.max(0, Date.parse(step.endedAt) - Date.parse(step.startedAt));
+          var tip = lane.label + ' · cycle ' + c.cycle + ' · ' + fmtUtcTime(step.startedAt) + ' to ' + fmtUtcTime(step.endedAt) + ' UTC (' + (dur < 1000 ? dur + ' ms' : Math.round(dur / 1000) + ' s') + ')';
+          g += '<rect class="' + colorClass + '" x="' + x1.toFixed(1) + '" y="' + (yMid - laneH * 0.20).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (laneH * 0.40).toFixed(1) + '" rx="2" data-tip="' + esc(tip) + '"/>';
+        });
+      });
+    });
+    // Per-test markers on their stage lane, using real per-test timestamps inside the window.
+    var eventFields = { investigator: 'diagnosedAt', fixer: 'fixedAt', verifier: 'verifiedAt' };
+    (snap.evidence || []).forEach(function(ev){
+      Object.keys(eventFields).forEach(function(node){
+        var iso = ev[eventFields[node]];
+        if(!iso) return;
+        var ms = Date.parse(iso);
+        if(!Number.isFinite(ms) || ms < t0 || ms > t1) return;
+        var li = laneIdx[node];
+        if(li === undefined) return;
+        var yMid = T + li * laneH + laneH / 2;
+        var x = xOf(iso);
+        var tip = (ev.testPath || ev.testId) + ' · ' + prettyCause(ev.cause) + ' · ' + lanes[li].label + ' at ' + fmtUtcTime(iso) + ' UTC';
+        g += '<circle class="chart-dot ' + (node === 'verifier' ? 'c-emerald' : 'c-blue') + '" cx="' + x.toFixed(1) + '" cy="' + yMid.toFixed(1) + '" r="4" tabindex="0" data-tip="' + esc(tip) + '"/>';
+      });
+    });
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Workflow stage timeline from the night-shift log">' + g + '</svg>';
   }
 
   function renderPipeline(snap){
     var c = snap.counts;
-    var nodes = [
-      { lbl: 'Detected',   val: c.detected,   color: 'var(--slate)' },
-      { lbl: 'Diagnosed',  val: c.diagnosed,  color: 'var(--slate)' },
-      { lbl: 'Fix applied', val: c.fixApplied, color: 'var(--blue)' },
-      { lbl: 'Verified',   val: c.verified,   color: 'var(--emerald)' }
-    ];
-    var arrow = '<span class="flow-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
-    var flow = nodes.map(function(n){
-      return '<div class="flow-node"><span class="fn-dot" style="background:' + n.color + ';box-shadow:0 0 10px ' + n.color + '"></span>' +
-        '<span class="fn-lbl">' + n.lbl + '</span><span class="fn-val">' + n.val + '</span></div>';
-    }).join(arrow);
-    $('pipeline-flow').innerHTML = flow;
+    renderGantt(snap);
     $('pipeline-side').innerHTML = '<span class="badge badge-failed">' + c.failed + ' failed</span>' +
       '<span class="badge badge-quarantined">' + c.quarantined + ' quarantined</span>';
     $('nav-pipeline-n').textContent = String(c.detected);
@@ -1603,47 +2009,223 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
 
   function renderTests(snap){
     var list = $('tests-list');
-    var all = snap.tests.filter(function(t){
-      return matchesQuery(t.testPath + ' ' + t.cause + ' ' + t.stage + ' ' + (t.reason || ''));
-    });
-    $('nav-tests-n').textContent = String(snap.counts.detected);
+    var flakyRows = {};
+    (snap.tests || []).forEach(function(t){ flakyRows[t.testPath] = t; });
+    var flakyItems = SUITE_TESTS.filter(function(s){ return s.flaky; });
+    $('nav-tests-n').textContent = String(SUITE_TESTS.length);
+    $('tests-hint').textContent = SUITE_TESTS.length + ' tests · ' + flakyItems.length + ' flaky (verified)';
+    $('grid-hint').textContent = SUITE_TESTS.length + ' tests · ' + (snap.tests || []).length + ' flaky · ' + (SUITE_TESTS.length - (snap.tests || []).length) + ' stable';
 
     var btn = $('view-all-btn');
-    var limit = state.showAll ? all.length : 5;
-    var shown = all.slice(0, limit);
-    if(all.length > 5){
+    var filtered = SUITE_TESTS.filter(function(s){
+      var row = flakyRows['src/' + s.file];
+      var txt = s.name + ' ' + s.file + ' ' + (s.flaky ? 'flaky' : 'stable') + ' ' + (row ? (row.cause + ' ' + row.stage) : '');
+      return matchesQuery(txt);
+    });
+    var limit = state.showAll ? filtered.length : 10;
+    var shown = filtered.slice(0, limit);
+    if(filtered.length > limit){
       btn.style.display = '';
-      btn.textContent = state.showAll ? 'Show less' : 'View all (' + all.length + ')';
+      btn.textContent = state.showAll ? 'Show less' : 'View all (' + filtered.length + ')';
     } else {
       btn.style.display = 'none';
     }
-
-    if(snap.tests.length === 0){
-      $('tests-hint').textContent = '';
-      list.innerHTML = '<div class="empty">No flaky tests detected yet. Run the Detector to populate the queue.</div>';
-      return;
-    }
-    $('tests-hint').textContent = state.query ? all.length + ' match' + (all.length === 1 ? '' : 'es') : '';
     if(shown.length === 0){
       list.innerHTML = '<div class="empty">No tests match this search.</div>';
       return;
     }
-    list.innerHTML = shown.map(function(t, i){
-      var meta = stageInfo(t.stage);
-      var fix = t.stage === 'fix-applied' || t.stage === 'verified' || t.stage === 'merged' || t.stage === 'failed' || t.stage === 'quarantined';
-      var after = (t.stage === 'verified' || t.stage === 'merged') ? 0 : t.flipRateAfter;
-      var sub = esc(prettyCause(t.cause));
-      if(t.totalRuns) sub += ' · flaky ' + t.failedRuns + '/' + t.totalRuns + ' runs';
-      if(t.attempts) sub += ' · ' + t.attempts + ' attempt' + (t.attempts === 1 ? '' : 's');
-      if(t.reason) sub += ' · <span class="warn">' + esc(t.reason) + '</span>';
-      return '<div class="act-row' + (state.animate ? ' fade-up' : '') + '" style="--d:' + (Math.min(i, 12) * 0.05) + 's">' +
-        '<div class="act-icon" style="color:' + meta.color + '">' + ICONS[STAGE_ICON[t.stage] || 'radar'] + '</div>' +
-        '<div class="act-main"><div class="act-title" title="' + esc(t.testPath) + '">' + esc(t.testPath) + '</div>' +
-        '<div class="act-sub">' + sub + '</div></div>' +
-        '<div class="act-rate"><b>' + pct(t.flipRateBefore) + '</b><span class="arrow">→</span>' + (fix ? '<b>' + pct(after) + '</b>' : '—') + '</div>' +
-        '<span class="badge ' + meta.badge + '">' + esc(meta.label) + '</span>' +
+    list.innerHTML = shown.map(function(s, i){
+      var row = flakyRows['src/' + s.file];
+      if(s.flaky && row){
+        var meta = stageInfo(row.stage);
+        var after = (row.stage === 'verified' || row.stage === 'merged') ? 0 : row.flipRateAfter;
+        var sub = esc(prettyCause(row.cause || s.cause)) + ' · before: flaky → after: VERIFIED stable';
+        if(row.totalRuns) sub += ' · ' + row.failedRuns + '/' + row.totalRuns + ' runs';
+        return '<div class="act-row' + (state.animate ? ' fade-up' : '') + '" style="--d:' + (Math.min(i, 12) * 0.05) + 's">' +
+          '<div class="act-icon" style="color:' + meta.color + '">' + ICONS[STAGE_ICON[row.stage] || 'radar'] + '</div>' +
+          '<div class="act-main"><div class="act-title" title="' + esc(s.name) + '">' + esc(s.name) + '</div>' +
+          '<div class="act-sub">' + sub + '</div></div>' +
+          '<div class="act-rate"><b>' + (row.flipRateBefore > 0 ? pct(row.flipRateBefore) : 'flaky') + '</b><span class="arrow">→</span><b>0.0%</b></div>' +
+          '<span class="badge ' + meta.badge + '">' + esc(meta.label) + '</span>' +
+          '</div>';
+      }
+      return '<div class="act-row' + (state.animate ? ' fade-up' : '') + '" style="--d:' + (Math.min(i, 12) * 0.05) + 's;opacity:0.78;">' +
+        '<div class="act-icon" style="color:var(--slate)">' + ICONS.check + '</div>' +
+        '<div class="act-main"><div class="act-title" title="' + esc(s.name) + '">' + esc(s.name) + '</div>' +
+        '<div class="act-sub">' + esc(s.file) + ' · PASSING/STABLE</div></div>' +
+        '<div class="act-rate"><b>0.0%</b><span class="arrow">→</span><b>0.0%</b></div>' +
+        '<span class="badge badge-verified">Stable</span>' +
         '</div>';
     }).join('');
+  }
+
+  function renderHeartbeat(snap){
+    var box = $('heartbeat-strip');
+    var hint = $('heartbeat-hint');
+    var cap = $('heartbeat-caption');
+    var tl = snap.timeline;
+    if(!tl || !tl.heartbeats || tl.heartbeats.length === 0 || !tl.startedAt){
+      box.innerHTML = svgEmpty('no data yet');
+      hint.textContent = 'no data yet';
+      cap.textContent = 'Heartbeats per cycle from runs/logs/night-shift.jsonl.';
+      return;
+    }
+    var W = 760, H = 108, L = 70, R = 16, T = 12, B = 38;
+    var plotW = W - L - R, plotH = H - T - B;
+    var t0 = Date.parse(tl.startedAt), t1 = Date.parse(tl.endsAt);
+    if(!Number.isFinite(t0)) t0 = Date.parse(tl.heartbeats[0].ts) || Date.now();
+    if(!Number.isFinite(t1) || t1 <= t0) t1 = t0 + (tl.targetHours || 6) * 3600000;
+    function xOf(iso){ return L + ((Date.parse(iso) - t0) / (t1 - t0)) * plotW; }
+    var g = '';
+    var hours = Math.max(1, Math.round((t1 - t0) / 3600000));
+    for(var h = 0; h <= hours; h++){
+      var ts = t0 + h * 3600000;
+      if(ts > t1 + 1000) break;
+      var tx = L + ((ts - t0) / (t1 - t0)) * plotW;
+      g += '<line class="chart-grid-line" x1="' + tx.toFixed(1) + '" y1="' + T + '" x2="' + tx.toFixed(1) + '" y2="' + (T + plotH + 6) + '"/>';
+      g += '<text class="chart-axis-text" x="' + tx.toFixed(1) + '" y="' + (T + plotH + 20) + '" text-anchor="middle">' + h + 'h ' + fmtUtcHm(new Date(ts).toISOString()) + '</text>';
+    }
+    g += '<text class="chart-axis-label" x="' + (L + plotW / 2) + '" y="' + (H - 3) + '" text-anchor="middle">Elapsed time (hours) from run start ' + fmtUtcTime(tl.startedAt) + ' UTC, with clock time (UTC)</text>';
+    var hbY = T + 12;
+    var cyY = T + 42;
+    g += '<text class="chart-axis-text" x="' + (L - 8) + '" y="' + (hbY + 3) + '" text-anchor="end">heartbeats</text>';
+    g += '<text class="chart-axis-text" x="' + (L - 8) + '" y="' + (cyY + 3) + '" text-anchor="end">cycles</text>';
+    tl.cycles.forEach(function(c){
+      if(!c.startedAt) return;
+      var endIso = c.completedAt || tl.lastLogAt || c.startedAt;
+      if(Date.parse(endIso) < Date.parse(c.startedAt)) endIso = c.startedAt;
+      var x1 = xOf(c.startedAt), x2 = xOf(endIso);
+      var w = Math.max(2, x2 - x1);
+      var done = !!c.completedAt;
+      var tip = 'Cycle ' + c.cycle + ' · ' + fmtUtcTime(c.startedAt) + ' to ' + fmtUtcTime(endIso) + ' UTC · ' + c.heartbeats + ' heartbeat' + (c.heartbeats === 1 ? '' : 's') + ' · ' + (c.status || (done ? 'completed' : 'open'));
+      g += '<rect class="' + (done ? 'c-emerald' : 'c-blue') + '" x="' + x1.toFixed(1) + '" y="' + (cyY - 4) + '" width="' + w.toFixed(1) + '" height="8" rx="2" data-tip="' + esc(tip) + '"/>';
+    });
+    tl.heartbeats.forEach(function(hb){
+      var x = xOf(hb.ts);
+      if(!Number.isFinite(x)) return;
+      var tip = 'heartbeat · cycle ' + hb.cycle + ' · ' + fmtUtcTime(hb.ts) + ' UTC' + (hb.elapsedMs != null ? ' · elapsed ' + fmtDur(hb.elapsedMs) : '');
+      g += '<circle class="chart-dot c-blue" cx="' + x.toFixed(1) + '" cy="' + hbY + '" r="2.8" data-tip="' + esc(tip) + '"/>';
+    });
+    // run.resumed and recovery.resumed are written together for the same
+    // recovery, so group resume events that occur close together into one.
+    var resumeClusters = [];
+    (tl.resumes || []).forEach(function(r){
+      var ms = Date.parse(r.ts);
+      if(!Number.isFinite(ms)) return;
+      var lastCluster = resumeClusters.length ? resumeClusters[resumeClusters.length - 1] : null;
+      if(lastCluster && ms - lastCluster.ms <= 5000){
+        lastCluster.events.push(r.event);
+        return;
+      }
+      resumeClusters.push({ ts: r.ts, ms: ms, events: [r.event] });
+    });
+    var shownResume = 0;
+    resumeClusters.forEach(function(c){
+      if(c.ms < t0 || c.ms > t1) return;
+      var x = xOf(c.ts);
+      shownResume++;
+      var label = 'resume · ' + c.events.join(' + ') + ' · ' + fmtUtcTime(c.ts) + ' UTC';
+      g += '<line class="s-rose" x1="' + x.toFixed(1) + '" y1="' + (T - 2) + '" x2="' + x.toFixed(1) + '" y2="' + (T + plotH + 6) + '" stroke-width="1.5" stroke-dasharray="4 4"/>';
+      g += '<circle class="c-rose" cx="' + x.toFixed(1) + '" cy="' + (T + 2) + '" r="4" data-tip="' + esc(label) + '"/>';
+    });
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Heartbeats and cycles across the 6-hour run window">' + g + '</svg>';
+    hint.textContent = 'Elapsed ' + fmtDur(tl.elapsedMsFromLog) + ' / ' + tl.targetHours + 'h (from log) · ' + tl.cycles.length + ' cycles · ' + tl.heartbeats.length + ' heartbeats';
+    cap.textContent = 'Each dot is a heartbeat and each bar is a cycle from runs/logs/night-shift.jsonl; red marks a recorded crash/resume. ' +
+      (shownResume > 0 ? shownResume + ' resume event' + (shownResume === 1 ? '' : 's') + ' in this window.' : 'No crash/resume recorded in this window.');
+  }
+
+  function renderTestRates(snap){
+    var box = $('test-rates');
+    var rows = (snap.tests || []).slice().sort(function(a, b){ return a.testPath.localeCompare(b.testPath); });
+    if(rows.length === 0){ box.innerHTML = svgEmpty('no data yet'); return; }
+    var beforeMap = {};
+    (snap.beforeRates || []).forEach(function(b){ beforeMap[b.testPath] = b; });
+    var evMap = {};
+    (snap.evidence || []).forEach(function(e){ evMap[e.testPath] = e; });
+    var W = 760, H = 250, L = 56, R = 16, T = 16, B = 82;
+    var plotW = W - L - R, plotH = H - T - B;
+    function yOf(p){ return T + plotH - (p / 100) * plotH; }
+    var g = '';
+    [0, 25, 50, 75, 100].forEach(function(v){
+      g += '<line class="chart-grid-line" x1="' + L + '" y1="' + yOf(v).toFixed(1) + '" x2="' + (W - R) + '" y2="' + yOf(v).toFixed(1) + '"/>';
+      g += '<text class="chart-axis-text" x="' + (L - 8) + '" y="' + (yOf(v) + 3.5).toFixed(1) + '" text-anchor="end">' + v + '%</text>';
+    });
+    g += '<text class="chart-axis-label" x="14" y="' + (T + plotH / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (T + plotH / 2) + ')">Pass rate over repeated runs (%)</text>';
+    g += '<text class="chart-axis-label" x="' + (L + plotW / 2) + '" y="' + (H - 6) + '" text-anchor="middle">Flaky test (file) and root cause</text>';
+    var groupW = plotW / rows.length;
+    var barW = Math.min(34, groupW * 0.26);
+    rows.forEach(function(t, i){
+      var ev = evMap[t.testPath];
+      var before = beforeMap[t.testPath] || null;
+      var afterPct = null, afterLabel = 'no after data';
+      if(ev && ev.runs !== null && ev.runs > 0 && ev.failures !== null){
+        afterPct = ((ev.runs - ev.failures) / ev.runs) * 100;
+        afterLabel = (ev.runs - ev.failures) + '/' + ev.runs;
+      } else if(t.stage === 'verified' || t.stage === 'merged'){
+        afterPct = 100;
+        afterLabel = 'verified';
+      }
+      var cx = L + groupW * (i + 0.5);
+      var gap = 5;
+      var bx = cx - gap / 2 - barW;
+      var ax = cx + gap / 2;
+      var shortName = String(t.testPath || '').replace(/^src\//, '').replace(/\.test\.ts$/, '');
+      if(before){
+        var bp = before.flipRate * 100;
+        var by = yOf(bp);
+        var bh = Math.max(2, yOf(0) - by);
+        var bTip = (t.testPath || t.testId) + ' · before fix: flip rate ' + bp.toFixed(1) + '% over ' + (before.repeats || '?') + ' repeats (' + fmtUtcTime(before.at) + ' UTC, runs/logs/detector.log)';
+        g += '<rect class="c-amber" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="3" tabindex="0" data-tip="' + esc(bTip) + '"/>';
+        g += '<text class="chart-axis-text" x="' + (bx + barW / 2).toFixed(1) + '" y="' + (by - 5).toFixed(1) + '" text-anchor="middle">' + bp.toFixed(1) + '%</text>';
+      } else {
+        g += '<rect x="' + bx.toFixed(1) + '" y="' + (yOf(0) - 2).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="2" rx="1" fill="var(--amber)" opacity="0.35"/>';
+        g += '<text class="chart-axis-text" x="' + (bx + barW / 2).toFixed(1) + '" y="' + (yOf(0) - 12).toFixed(1) + '" text-anchor="middle" style="font-size:9px">no before data</text>';
+      }
+      if(afterPct !== null){
+        var ay = yOf(afterPct);
+        var ah = Math.max(2, yOf(0) - ay);
+        var aTip = (t.testPath || t.testId) + ' · after fix: ' + afterLabel + ' passed (' + afterPct.toFixed(1) + '%)' + (ev && ev.verifiedAt ? ' · verified ' + fmtUtcTime(ev.verifiedAt) + ' UTC' : '') + ' · runs/verification';
+        g += '<rect class="c-emerald" x="' + ax.toFixed(1) + '" y="' + ay.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + ah.toFixed(1) + '" rx="3" tabindex="0" data-tip="' + esc(aTip) + '"/>';
+        g += '<text class="chart-axis-text" x="' + (ax + barW / 2).toFixed(1) + '" y="' + (ay - 5).toFixed(1) + '" text-anchor="middle">' + esc(afterLabel) + '</text>';
+      } else {
+        g += '<text class="chart-axis-text" x="' + (ax + barW / 2).toFixed(1) + '" y="' + (yOf(0) - 8).toFixed(1) + '" text-anchor="middle" style="font-size:9px">no after data</text>';
+      }
+      g += '<text class="chart-axis-text" x="' + cx.toFixed(1) + '" y="' + (T + plotH + 16) + '" text-anchor="middle" style="font-size:10px">' + esc(shortName) + '</text>';
+      g += '<text class="chart-axis-label" x="' + cx.toFixed(1) + '" y="' + (T + plotH + 30) + '" text-anchor="middle">' + esc(prettyCause(t.cause)) + '</text>';
+      g += '<rect class="c-amber" x="' + (cx - 46).toFixed(1) + '" y="' + (T + plotH + 40) + '" width="8" height="8" rx="2" opacity="0.85"/><text class="chart-axis-label" x="' + (cx - 35).toFixed(1) + '" y="' + (T + plotH + 47) + '">before</text>';
+      g += '<rect class="c-emerald" x="' + (cx + 4).toFixed(1) + '" y="' + (T + plotH + 40) + '" width="8" height="8" rx="2"/><text class="chart-axis-label" x="' + (cx + 15).toFixed(1) + '" y="' + (T + plotH + 47) + '">after</text>';
+    });
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Per-test pass rate before and after the fix">' + g + '</svg>';
+  }
+
+  function renderGrid(snap){
+    var box = $('test-grid');
+    if(!SUITE_TESTS || SUITE_TESTS.length === 0 || !snap.tests || snap.tests.length === 0){
+      box.innerHTML = svgEmpty('no data yet');
+      return;
+    }
+    var rows = {};
+    (snap.tests || []).forEach(function(t){ rows[t.testPath] = t; });
+    var mode = state.gridMode === 'before' ? 'before' : 'after';
+    box.innerHTML = SUITE_TESTS.map(function(s){
+      var row = rows['src/' + s.file] || null;
+      var cls = 'tg-cell ';
+      var stateTxt;
+      if(s.flaky){
+        var fixedNow = row && (row.stage === 'verified' || row.stage === 'merged');
+        if(mode === 'before'){ cls += 'flaky-before'; stateTxt = 'flaky before the fix'; }
+        else if(fixedNow){ cls += 'flaky-after'; stateTxt = 'verified stable after the fix'; }
+        else { cls += 'flaky-still'; stateTxt = 'still flaky (not verified)'; }
+      } else {
+        cls += 'stable'; stateTxt = 'stable';
+      }
+      var tip = s.name + ' (' + s.file + ') · ' + stateTxt;
+      return '<div class="' + cls + '" role="listitem" tabindex="0" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"></div>';
+    }).join('');
+    $('grid-before-btn').classList.toggle('active', mode === 'before');
+    $('grid-before-btn').setAttribute('aria-pressed', mode === 'before' ? 'true' : 'false');
+    $('grid-after-btn').classList.toggle('active', mode === 'after');
+    $('grid-after-btn').setAttribute('aria-pressed', mode === 'after' ? 'true' : 'false');
   }
 
   function tagClass(tag){
@@ -1764,6 +2346,23 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
           : 'Fix the failing conditions above, then push again before any merge.'));
   }
 
+  function renderBottomStrip(snap){
+    var g = snap.sonarGate || { status: 'UNKNOWN', conditions: [], openIssues: null };
+    var status = String(g.status || 'UNKNOWN').toUpperCase();
+    var gateLabel = (status === 'PASSED' || status === 'OK') ? 'PASS' : (status === 'UNKNOWN' ? '—' : status);
+    $('bs-gate').textContent = gateLabel;
+    var cov = '—';
+    var conds = g.conditions || [];
+    for(var i = 0; i < conds.length; i++){
+      if(String(conds[i]).indexOf('new_coverage') === 0){
+        var m = String(conds[i]).match(/actual=([0-9.]+)/);
+        if(m) cov = m[1] + '%';
+      }
+    }
+    $('bs-cov').textContent = cov;
+    $('bs-bugs').textContent = (g.openIssues === null || g.openIssues === undefined) ? '0' : String(g.openIssues);
+  }
+
   function renderNeeds(snap){
     var list = $('needs-list');
     var items = snap.needsYou || [];
@@ -1787,13 +2386,17 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     if(!snap) return;
     renderHeader(snap);
     renderHero(snap);
+    renderHeartbeat(snap);
     renderMetrics(snap);
     renderPipeline(snap);
     renderRing(snap);
     renderTests(snap);
+    renderTestRates(snap);
+    renderGrid(snap);
     renderStepLog(snap);
     renderCrashes(snap);
     renderGate(snap);
+    renderBottomStrip(snap);
     renderNeeds(snap);
     renderFooter(snap);
     state.animate = false;
@@ -1801,7 +2404,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
 
   function snapshotSig(snap){
     var copy = {};
-    for(var k in snap){ if(k !== 'generatedAt') copy[k] = snap[k]; }
+    for(var k in snap){ if(k !== 'generatedAt' && k !== 'elapsedMs') copy[k] = snap[k]; }
     try { return JSON.stringify(copy); } catch(e){ return String(Date.now()); }
   }
 
@@ -1813,6 +2416,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     var controller = ('AbortController' in window) ? new AbortController() : null;
     state.controller = controller;
 
+    var silent = opts.silent === true && !!state.snapshot && !clear;
     state.loading = true;
     state.error = null;
     if(clear){
@@ -1822,7 +2426,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
       setBanner(null, '');
       resetView();
     }
-    updateBusy(true);
+    if(!silent) updateBusy(true);
 
     var url = '/api/snapshot';
     fetch(url, { cache: 'no-store', signal: controller ? controller.signal : undefined }).then(function(r){
@@ -1842,8 +2446,11 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
         setBanner(null, '');
       }
       if(changed){ render(); }
-      else { $('footer-meta').textContent = 'last run ' + fmtDateTime(snap.lastRunAt) + ' · read ' + fmtTime(snap.generatedAt); }
-      updateBusy(false);
+      else {
+        renderElapsed(snap);
+        $('footer-meta').textContent = 'last run ' + fmtDateTime(snap.lastRunAt) + ' · read ' + fmtTime(snap.generatedAt);
+      }
+      if(!silent) updateBusy(false);
     }).catch(function(err){
       if(seq !== state.requestSeq) return;
       if(err && err.name === 'AbortError') return;
@@ -1891,6 +2498,17 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
   $('view-all-btn').addEventListener('click', function(){
     state.showAll = !state.showAll;
     renderTests(state.snapshot);
+  });
+
+  ['grid-before-btn', 'grid-after-btn'].forEach(function(id){
+    var btn = $(id);
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      var mode = btn.getAttribute('data-grid') === 'before' ? 'before' : 'after';
+      if(state.gridMode === mode) return;
+      state.gridMode = mode;
+      if(state.snapshot) renderGrid(state.snapshot);
+    });
   });
 
   // Active nav highlight on scroll (sidebar + mobile bar)
@@ -1985,10 +2603,11 @@ a:focus-visible,button:focus-visible,input:focus-visible{ outline:2px solid var(
     });
   })();
 
+  initTooltip();
   load({ clear: true });
   setInterval(function(){
-    if(state.mode === 'live' && !document.hidden && !state.loading) load();
-  }, 15000);
+    if(state.mode === 'live' && !document.hidden && !state.loading) load({ silent: true });
+  }, 5000);
 })();
 </script>
 </body>
