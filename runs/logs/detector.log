@@ -235,3 +235,663 @@
 [2026-12-21T14:23:31.270Z] Detection complete: 2 flaky tests detected
 [2026-12-21T14:23:31.271Z]   src/flaky-randomness.test.ts flipRate=50.0%
 [2026-12-21T14:23:31.272Z]   src/flaky-date-time.test.ts flipRate=10.0%
+[2026-12-22T14:34:11.378Z] Starting detection run 1797950051378 with 10 repeats
+[2026-12-22T14:34:11.379Z] Running suite iteration 1/10
+[2026-12-22T14:34:21.574Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:21.575Z] Running suite iteration 2/10
+[2026-12-22T14:34:23.961Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:23.961Z] Running suite iteration 3/10
+[2026-12-22T14:34:26.235Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:26.235Z] Running suite iteration 4/10
+[2026-12-22T14:34:28.541Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:28.541Z] Running suite iteration 5/10
+[2026-12-22T14:34:30.891Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:30.891Z] Running suite iteration 6/10
+[2026-12-22T14:34:33.142Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:33.142Z] Running suite iteration 7/10
+[2026-12-22T14:34:35.426Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:35.426Z] Running suite iteration 8/10
+[2026-12-22T14:34:37.696Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:37.697Z] Running suite iteration 9/10
+[2026-12-22T14:34:39.953Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:39.954Z] Running suite iteration 10/10
+[2026-12-22T14:34:42.205Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:34:42.207Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T14:36:37.569Z] Starting detection run 1797950197569 with 10 repeats
+[2026-12-22T14:36:37.586Z] Running suite iteration 1/10
+[2026-12-22T14:36:39.959Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:39.960Z] Running suite iteration 2/10
+[2026-12-22T14:36:42.212Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:42.212Z] Running suite iteration 3/10
+[2026-12-22T14:36:44.438Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:44.439Z] Running suite iteration 4/10
+[2026-12-22T14:36:46.717Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:46.717Z] Running suite iteration 5/10
+[2026-12-22T14:36:48.972Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:48.972Z] Running suite iteration 6/10
+[2026-12-22T14:36:51.276Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:51.276Z] Running suite iteration 7/10
+[2026-12-22T14:36:53.536Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:53.537Z] Running suite iteration 8/10
+[2026-12-22T14:36:55.825Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:55.826Z] Running suite iteration 9/10
+[2026-12-22T14:36:58.030Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:36:58.031Z] Running suite iteration 10/10
+[2026-12-22T14:37:00.295Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:00.297Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T14:37:27.043Z] Starting detection run 1797950247043 with 10 repeats
+[2026-12-22T14:37:27.044Z] Running suite iteration 1/10
+[2026-12-22T14:37:28.968Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:28.968Z] Running suite iteration 2/10
+[2026-12-22T14:37:30.820Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:30.821Z] Running suite iteration 3/10
+[2026-12-22T14:37:32.850Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:32.850Z] Running suite iteration 4/10
+[2026-12-22T14:37:34.651Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:34.652Z] Running suite iteration 5/10
+[2026-12-22T14:37:36.422Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:36.422Z] Running suite iteration 6/10
+[2026-12-22T14:37:38.307Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:38.307Z] Running suite iteration 7/10
+[2026-12-22T14:37:40.151Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:40.151Z] Running suite iteration 8/10
+[2026-12-22T14:37:42.171Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:42.172Z] Running suite iteration 9/10
+[2026-12-22T14:37:43.949Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:43.950Z] Running suite iteration 10/10
+[2026-12-22T14:37:45.906Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:37:45.908Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T14:38:07.550Z] Starting detection run 1797950287550 with 10 repeats
+[2026-12-22T14:38:07.551Z] Running suite iteration 1/10
+[2026-12-22T14:38:09.403Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:09.404Z] Running suite iteration 2/10
+[2026-12-22T14:38:11.202Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:11.203Z] Running suite iteration 3/10
+[2026-12-22T14:38:13.023Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:13.024Z] Running suite iteration 4/10
+[2026-12-22T14:38:14.797Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:14.798Z] Running suite iteration 5/10
+[2026-12-22T14:38:16.713Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:16.714Z] Running suite iteration 6/10
+[2026-12-22T14:38:18.525Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:18.525Z] Running suite iteration 7/10
+[2026-12-22T14:38:20.307Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:20.307Z] Running suite iteration 8/10
+[2026-12-22T14:38:22.179Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:22.180Z] Running suite iteration 9/10
+[2026-12-22T14:38:24.256Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:24.257Z] Running suite iteration 10/10
+[2026-12-22T14:38:26.226Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:38:26.229Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T14:39:58.952Z] Starting detection run 1797950398952 with 10 repeats
+[2026-12-22T14:39:58.953Z] Running suite iteration 1/10
+[2026-12-22T14:40:00.828Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:00.829Z] Running suite iteration 2/10
+[2026-12-22T14:40:02.820Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:02.820Z] Running suite iteration 3/10
+[2026-12-22T14:40:04.785Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:04.786Z] Running suite iteration 4/10
+[2026-12-22T14:40:06.796Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:06.797Z] Running suite iteration 5/10
+[2026-12-22T14:40:08.890Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:08.890Z] Running suite iteration 6/10
+[2026-12-22T14:40:10.742Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:10.742Z] Running suite iteration 7/10
+[2026-12-22T14:40:12.579Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:12.579Z] Running suite iteration 8/10
+[2026-12-22T14:40:14.560Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:14.561Z] Running suite iteration 9/10
+[2026-12-22T14:40:16.329Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:16.329Z] Running suite iteration 10/10
+[2026-12-22T14:40:18.286Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:18.288Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T14:40:39.885Z] Starting detection run 1797950439885 with 10 repeats
+[2026-12-22T14:40:39.886Z] Running suite iteration 1/10
+[2026-12-22T14:40:41.735Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:41.735Z] Running suite iteration 2/10
+[2026-12-22T14:40:43.547Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:43.548Z] Running suite iteration 3/10
+[2026-12-22T14:40:45.492Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:45.493Z] Running suite iteration 4/10
+[2026-12-22T14:40:47.533Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:47.533Z] Running suite iteration 5/10
+[2026-12-22T14:40:49.581Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:49.581Z] Running suite iteration 6/10
+[2026-12-22T14:40:51.378Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:51.379Z] Running suite iteration 7/10
+[2026-12-22T14:40:53.137Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:53.138Z] Running suite iteration 8/10
+[2026-12-22T14:40:54.934Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:54.935Z] Running suite iteration 9/10
+[2026-12-22T14:40:56.980Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:56.981Z] Running suite iteration 10/10
+[2026-12-22T14:40:58.835Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:40:58.838Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T14:41:55.469Z] Starting detection run 1797950515469 with 10 repeats
+[2026-12-22T14:41:55.470Z] Running suite iteration 1/10
+[2026-12-22T14:41:57.295Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:41:57.299Z] Running suite iteration 2/10
+[2026-12-22T14:41:59.247Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:41:59.249Z] Running suite iteration 3/10
+[2026-12-22T14:42:01.155Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:01.159Z] Running suite iteration 4/10
+[2026-12-22T14:42:02.998Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:02.999Z] Running suite iteration 5/10
+[2026-12-22T14:42:04.908Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:04.909Z] Running suite iteration 6/10
+[2026-12-22T14:42:07.091Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:07.096Z] Running suite iteration 7/10
+[2026-12-22T14:42:08.898Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:08.902Z] Running suite iteration 8/10
+[2026-12-22T14:42:10.704Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:10.708Z] Running suite iteration 9/10
+[2026-12-22T14:42:12.496Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:12.498Z] Running suite iteration 10/10
+[2026-12-22T14:42:14.340Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:42:14.343Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T14:57:32.598Z] Starting detection run 1797951452598 with 10 repeats
+[2026-12-22T14:57:32.600Z] Running suite iteration 1/10
+[2026-12-22T14:57:34.407Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:34.409Z] Running suite iteration 2/10
+[2026-12-22T14:57:36.333Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:36.337Z] Running suite iteration 3/10
+[2026-12-22T14:57:38.414Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:38.415Z] Running suite iteration 4/10
+[2026-12-22T14:57:40.349Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:40.350Z] Running suite iteration 5/10
+[2026-12-22T14:57:42.721Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:42.723Z] Running suite iteration 6/10
+[2026-12-22T14:57:44.722Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:44.724Z] Running suite iteration 7/10
+[2026-12-22T14:57:46.658Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:46.658Z] Running suite iteration 8/10
+[2026-12-22T14:57:48.508Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:48.509Z] Running suite iteration 9/10
+[2026-12-22T14:57:50.462Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:50.466Z] Running suite iteration 10/10
+[2026-12-22T14:57:52.877Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T14:57:52.881Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T15:13:11.647Z] Starting detection run 1797952391647 with 10 repeats
+[2026-12-22T15:13:11.654Z] Running suite iteration 1/10
+[2026-12-22T15:13:13.529Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:13.531Z] Running suite iteration 2/10
+[2026-12-22T15:13:15.653Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:15.655Z] Running suite iteration 3/10
+[2026-12-22T15:13:17.908Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:17.913Z] Running suite iteration 4/10
+[2026-12-22T15:13:19.856Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:19.861Z] Running suite iteration 5/10
+[2026-12-22T15:13:21.972Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:21.974Z] Running suite iteration 6/10
+[2026-12-22T15:13:24.181Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:24.184Z] Running suite iteration 7/10
+[2026-12-22T15:13:26.410Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:26.412Z] Running suite iteration 8/10
+[2026-12-22T15:13:28.771Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:28.772Z] Running suite iteration 9/10
+[2026-12-22T15:13:31.146Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:31.148Z] Running suite iteration 10/10
+[2026-12-22T15:13:33.314Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:13:33.319Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T15:28:53.277Z] Starting detection run 1797953333277 with 10 repeats
+[2026-12-22T15:28:53.288Z] Running suite iteration 1/10
+[2026-12-22T15:28:55.296Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:28:55.298Z] Running suite iteration 2/10
+[2026-12-22T15:28:57.363Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:28:57.363Z] Running suite iteration 3/10
+[2026-12-22T15:28:59.483Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:28:59.485Z] Running suite iteration 4/10
+[2026-12-22T15:29:01.576Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:29:01.578Z] Running suite iteration 5/10
+[2026-12-22T15:29:03.653Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:29:03.655Z] Running suite iteration 6/10
+[2026-12-22T15:29:05.776Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:29:05.778Z] Running suite iteration 7/10
+[2026-12-22T15:29:07.804Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:29:07.806Z] Running suite iteration 8/10
+[2026-12-22T15:29:09.813Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:29:09.818Z] Running suite iteration 9/10
+[2026-12-22T15:29:11.818Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:29:11.821Z] Running suite iteration 10/10
+[2026-12-22T15:29:14.054Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:29:14.059Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T15:44:34.306Z] Starting detection run 1797954274306 with 10 repeats
+[2026-12-22T15:44:34.308Z] Running suite iteration 1/10
+[2026-12-22T15:44:36.196Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:36.198Z] Running suite iteration 2/10
+[2026-12-22T15:44:38.338Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:38.340Z] Running suite iteration 3/10
+[2026-12-22T15:44:40.929Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:40.931Z] Running suite iteration 4/10
+[2026-12-22T15:44:42.996Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:42.998Z] Running suite iteration 5/10
+[2026-12-22T15:44:45.023Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:45.024Z] Running suite iteration 6/10
+[2026-12-22T15:44:47.278Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:47.279Z] Running suite iteration 7/10
+[2026-12-22T15:44:49.515Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:49.517Z] Running suite iteration 8/10
+[2026-12-22T15:44:51.693Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:51.695Z] Running suite iteration 9/10
+[2026-12-22T15:44:53.966Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:53.969Z] Running suite iteration 10/10
+[2026-12-22T15:44:56.165Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T15:44:56.171Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T16:00:16.863Z] Starting detection run 1797955216863 with 10 repeats
+[2026-12-22T16:00:16.864Z] Running suite iteration 1/10
+[2026-12-22T16:00:19.249Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:19.254Z] Running suite iteration 2/10
+[2026-12-22T16:00:21.816Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:21.818Z] Running suite iteration 3/10
+[2026-12-22T16:00:24.223Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:24.225Z] Running suite iteration 4/10
+[2026-12-22T16:00:26.627Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:26.630Z] Running suite iteration 5/10
+[2026-12-22T16:00:29.145Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:29.147Z] Running suite iteration 6/10
+[2026-12-22T16:00:31.513Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:31.516Z] Running suite iteration 7/10
+[2026-12-22T16:00:33.715Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:33.719Z] Running suite iteration 8/10
+[2026-12-22T16:00:36.040Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:36.045Z] Running suite iteration 9/10
+[2026-12-22T16:00:38.357Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:38.362Z] Running suite iteration 10/10
+[2026-12-22T16:00:40.675Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:00:40.679Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T16:16:02.411Z] Starting detection run 1797956162411 with 10 repeats
+[2026-12-22T16:16:02.412Z] Running suite iteration 1/10
+[2026-12-22T16:16:04.675Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:04.677Z] Running suite iteration 2/10
+[2026-12-22T16:16:06.911Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:06.913Z] Running suite iteration 3/10
+[2026-12-22T16:16:09.168Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:09.170Z] Running suite iteration 4/10
+[2026-12-22T16:16:11.440Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:11.442Z] Running suite iteration 5/10
+[2026-12-22T16:16:13.668Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:13.669Z] Running suite iteration 6/10
+[2026-12-22T16:16:15.929Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:15.934Z] Running suite iteration 7/10
+[2026-12-22T16:16:18.214Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:18.215Z] Running suite iteration 8/10
+[2026-12-22T16:16:20.486Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:20.487Z] Running suite iteration 9/10
+[2026-12-22T16:16:22.748Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:22.752Z] Running suite iteration 10/10
+[2026-12-22T16:16:24.968Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:16:24.975Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T16:31:46.641Z] Starting detection run 1797957106641 with 10 repeats
+[2026-12-22T16:31:46.642Z] Running suite iteration 1/10
+[2026-12-22T16:31:48.835Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:31:48.836Z] Running suite iteration 2/10
+[2026-12-22T16:31:51.063Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:31:51.064Z] Running suite iteration 3/10
+[2026-12-22T16:31:53.291Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:31:53.296Z] Running suite iteration 4/10
+[2026-12-22T16:31:55.509Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:31:55.510Z] Running suite iteration 5/10
+[2026-12-22T16:31:57.802Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:31:57.804Z] Running suite iteration 6/10
+[2026-12-22T16:32:00.007Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:32:00.009Z] Running suite iteration 7/10
+[2026-12-22T16:32:02.286Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:32:02.287Z] Running suite iteration 8/10
+[2026-12-22T16:32:04.551Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:32:04.553Z] Running suite iteration 9/10
+[2026-12-22T16:32:06.807Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:32:06.808Z] Running suite iteration 10/10
+[2026-12-22T16:32:09.110Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:32:09.115Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T16:47:30.023Z] Starting detection run 1797958050022 with 10 repeats
+[2026-12-22T16:47:30.024Z] Running suite iteration 1/10
+[2026-12-22T16:47:31.917Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:31.921Z] Running suite iteration 2/10
+[2026-12-22T16:47:33.871Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:33.873Z] Running suite iteration 3/10
+[2026-12-22T16:47:35.973Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:35.975Z] Running suite iteration 4/10
+[2026-12-22T16:47:37.893Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:37.898Z] Running suite iteration 5/10
+[2026-12-22T16:47:39.775Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:39.780Z] Running suite iteration 6/10
+[2026-12-22T16:47:42.058Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:42.063Z] Running suite iteration 7/10
+[2026-12-22T16:47:43.949Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:43.951Z] Running suite iteration 8/10
+[2026-12-22T16:47:46.061Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:46.064Z] Running suite iteration 9/10
+[2026-12-22T16:47:48.217Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:48.219Z] Running suite iteration 10/10
+[2026-12-22T16:47:50.104Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T16:47:50.109Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T17:03:09.562Z] Starting detection run 1797958989562 with 10 repeats
+[2026-12-22T17:03:09.563Z] Running suite iteration 1/10
+[2026-12-22T17:03:11.534Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:11.539Z] Running suite iteration 2/10
+[2026-12-22T17:03:14.641Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:14.646Z] Running suite iteration 3/10
+[2026-12-22T17:03:16.725Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:16.729Z] Running suite iteration 4/10
+[2026-12-22T17:03:18.687Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:18.689Z] Running suite iteration 5/10
+[2026-12-22T17:03:20.597Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:20.599Z] Running suite iteration 6/10
+[2026-12-22T17:03:22.560Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:22.565Z] Running suite iteration 7/10
+[2026-12-22T17:03:24.593Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:24.595Z] Running suite iteration 8/10
+[2026-12-22T17:03:26.703Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:26.707Z] Running suite iteration 9/10
+[2026-12-22T17:03:29.066Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:29.067Z] Running suite iteration 10/10
+[2026-12-22T17:03:31.291Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:03:31.299Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T17:18:51.187Z] Starting detection run 1797959931187 with 10 repeats
+[2026-12-22T17:18:51.189Z] Running suite iteration 1/10
+[2026-12-22T17:18:53.442Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:18:53.443Z] Running suite iteration 2/10
+[2026-12-22T17:18:55.660Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:18:55.662Z] Running suite iteration 3/10
+[2026-12-22T17:18:57.868Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:18:57.870Z] Running suite iteration 4/10
+[2026-12-22T17:19:00.098Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:19:00.102Z] Running suite iteration 5/10
+[2026-12-22T17:19:02.303Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:19:02.304Z] Running suite iteration 6/10
+[2026-12-22T17:19:04.547Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:19:04.551Z] Running suite iteration 7/10
+[2026-12-22T17:19:06.719Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:19:06.721Z] Running suite iteration 8/10
+[2026-12-22T17:19:08.879Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:19:08.881Z] Running suite iteration 9/10
+[2026-12-22T17:19:11.079Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:19:11.083Z] Running suite iteration 10/10
+[2026-12-22T17:19:13.307Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:19:13.314Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T17:34:34.147Z] Starting detection run 1797960874147 with 10 repeats
+[2026-12-22T17:34:34.148Z] Running suite iteration 1/10
+[2026-12-22T17:34:36.271Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:36.273Z] Running suite iteration 2/10
+[2026-12-22T17:34:38.538Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:38.540Z] Running suite iteration 3/10
+[2026-12-22T17:34:40.795Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:40.797Z] Running suite iteration 4/10
+[2026-12-22T17:34:43.070Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:43.073Z] Running suite iteration 5/10
+[2026-12-22T17:34:45.379Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:45.381Z] Running suite iteration 6/10
+[2026-12-22T17:34:47.650Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:47.654Z] Running suite iteration 7/10
+[2026-12-22T17:34:49.854Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:49.856Z] Running suite iteration 8/10
+[2026-12-22T17:34:52.089Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:52.093Z] Running suite iteration 9/10
+[2026-12-22T17:34:54.324Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:54.329Z] Running suite iteration 10/10
+[2026-12-22T17:34:56.678Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T17:34:56.683Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T21:00:11.238Z] Starting detection run 1797973211237 with 10 repeats
+[2026-12-22T21:00:11.242Z] Running suite iteration 1/10
+[2026-12-22T21:00:17.730Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:17.731Z] Running suite iteration 2/10
+[2026-12-22T21:00:20.512Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:20.513Z] Running suite iteration 3/10
+[2026-12-22T21:00:23.236Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:23.237Z] Running suite iteration 4/10
+[2026-12-22T21:00:25.969Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:25.969Z] Running suite iteration 5/10
+[2026-12-22T21:00:28.655Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:28.655Z] Running suite iteration 6/10
+[2026-12-22T21:00:31.421Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:31.422Z] Running suite iteration 7/10
+[2026-12-22T21:00:34.283Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:34.284Z] Running suite iteration 8/10
+[2026-12-22T21:00:36.937Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:36.939Z] Running suite iteration 9/10
+[2026-12-22T21:00:39.721Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:39.722Z] Running suite iteration 10/10
+[2026-12-22T21:00:42.470Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:00:42.474Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T21:16:06.716Z] Starting detection run 1797974166716 with 10 repeats
+[2026-12-22T21:16:06.717Z] Running suite iteration 1/10
+[2026-12-22T21:16:09.897Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:09.898Z] Running suite iteration 2/10
+[2026-12-22T21:16:12.264Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:12.265Z] Running suite iteration 3/10
+[2026-12-22T21:16:14.545Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:14.546Z] Running suite iteration 4/10
+[2026-12-22T21:16:16.936Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:16.937Z] Running suite iteration 5/10
+[2026-12-22T21:16:19.307Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:19.314Z] Running suite iteration 6/10
+[2026-12-22T21:16:21.782Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:21.784Z] Running suite iteration 7/10
+[2026-12-22T21:16:24.100Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:24.102Z] Running suite iteration 8/10
+[2026-12-22T21:16:26.592Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:26.592Z] Running suite iteration 9/10
+[2026-12-22T21:16:29.160Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:29.161Z] Running suite iteration 10/10
+[2026-12-22T21:16:31.798Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:16:31.803Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T21:31:55.439Z] Starting detection run 1797975115439 with 10 repeats
+[2026-12-22T21:31:55.443Z] Running suite iteration 1/10
+[2026-12-22T21:31:57.360Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:31:57.361Z] Running suite iteration 2/10
+[2026-12-22T21:31:59.686Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:31:59.687Z] Running suite iteration 3/10
+[2026-12-22T21:32:02.221Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:02.222Z] Running suite iteration 4/10
+[2026-12-22T21:32:04.485Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:04.486Z] Running suite iteration 5/10
+[2026-12-22T21:32:06.726Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:06.728Z] Running suite iteration 6/10
+[2026-12-22T21:32:09.091Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:09.095Z] Running suite iteration 7/10
+[2026-12-22T21:32:11.507Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:11.508Z] Running suite iteration 8/10
+[2026-12-22T21:32:13.887Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:13.889Z] Running suite iteration 9/10
+[2026-12-22T21:32:16.362Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:16.363Z] Running suite iteration 10/10
+[2026-12-22T21:32:18.690Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:32:18.694Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T21:47:42.068Z] Starting detection run 1797976062068 with 10 repeats
+[2026-12-22T21:47:42.070Z] Running suite iteration 1/10
+[2026-12-22T21:47:44.038Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:44.039Z] Running suite iteration 2/10
+[2026-12-22T21:47:46.113Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:46.114Z] Running suite iteration 3/10
+[2026-12-22T21:47:48.225Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:48.226Z] Running suite iteration 4/10
+[2026-12-22T21:47:50.536Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:50.536Z] Running suite iteration 5/10
+[2026-12-22T21:47:52.790Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:52.790Z] Running suite iteration 6/10
+[2026-12-22T21:47:55.405Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:55.405Z] Running suite iteration 7/10
+[2026-12-22T21:47:57.640Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:57.641Z] Running suite iteration 8/10
+[2026-12-22T21:47:59.947Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:47:59.948Z] Running suite iteration 9/10
+[2026-12-22T21:48:02.202Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:48:02.202Z] Running suite iteration 10/10
+[2026-12-22T21:48:04.344Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T21:48:04.350Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T22:03:23.473Z] Starting detection run 1797977003473 with 10 repeats
+[2026-12-22T22:03:23.474Z] Running suite iteration 1/10
+[2026-12-22T22:03:25.457Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:25.461Z] Running suite iteration 2/10
+[2026-12-22T22:03:27.634Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:27.634Z] Running suite iteration 3/10
+[2026-12-22T22:03:29.849Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:29.856Z] Running suite iteration 4/10
+[2026-12-22T22:03:32.229Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:32.230Z] Running suite iteration 5/10
+[2026-12-22T22:03:34.463Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:34.465Z] Running suite iteration 6/10
+[2026-12-22T22:03:36.843Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:36.843Z] Running suite iteration 7/10
+[2026-12-22T22:03:39.023Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:39.027Z] Running suite iteration 8/10
+[2026-12-22T22:03:41.140Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:41.141Z] Running suite iteration 9/10
+[2026-12-22T22:03:43.507Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:43.510Z] Running suite iteration 10/10
+[2026-12-22T22:03:45.576Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:03:45.582Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T22:19:04.432Z] Starting detection run 1797977944432 with 10 repeats
+[2026-12-22T22:19:04.434Z] Running suite iteration 1/10
+[2026-12-22T22:19:06.297Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:06.298Z] Running suite iteration 2/10
+[2026-12-22T22:19:08.135Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:08.135Z] Running suite iteration 3/10
+[2026-12-22T22:19:10.078Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:10.079Z] Running suite iteration 4/10
+[2026-12-22T22:19:11.901Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:11.902Z] Running suite iteration 5/10
+[2026-12-22T22:19:13.733Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:13.734Z] Running suite iteration 6/10
+[2026-12-22T22:19:15.740Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:15.744Z] Running suite iteration 7/10
+[2026-12-22T22:19:17.984Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:17.986Z] Running suite iteration 8/10
+[2026-12-22T22:19:20.259Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:20.260Z] Running suite iteration 9/10
+[2026-12-22T22:19:22.403Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:22.404Z] Running suite iteration 10/10
+[2026-12-22T22:19:24.381Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:19:24.388Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T22:34:43.594Z] Starting detection run 1797978883594 with 10 repeats
+[2026-12-22T22:34:43.597Z] Running suite iteration 1/10
+[2026-12-22T22:34:45.858Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:34:45.859Z] Running suite iteration 2/10
+[2026-12-22T22:34:48.010Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:34:48.011Z] Running suite iteration 3/10
+[2026-12-22T22:34:50.010Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:34:50.011Z] Running suite iteration 4/10
+[2026-12-22T22:34:52.182Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:34:52.183Z] Running suite iteration 5/10
+[2026-12-22T22:34:54.223Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:34:54.226Z] Running suite iteration 6/10
+[2026-12-22T22:34:56.344Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:34:56.345Z] Running suite iteration 7/10
+[2026-12-22T22:34:58.301Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:34:58.301Z] Running suite iteration 8/10
+[2026-12-22T22:35:00.609Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:35:00.610Z] Running suite iteration 9/10
+[2026-12-22T22:35:02.716Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:35:02.718Z] Running suite iteration 10/10
+[2026-12-22T22:35:04.859Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:35:04.867Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T22:50:25.457Z] Starting detection run 1797979825457 with 10 repeats
+[2026-12-22T22:50:25.460Z] Running suite iteration 1/10
+[2026-12-22T22:50:27.321Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:27.321Z] Running suite iteration 2/10
+[2026-12-22T22:50:29.482Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:29.486Z] Running suite iteration 3/10
+[2026-12-22T22:50:32.277Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:32.278Z] Running suite iteration 4/10
+[2026-12-22T22:50:34.578Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:34.579Z] Running suite iteration 5/10
+[2026-12-22T22:50:36.828Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:36.829Z] Running suite iteration 6/10
+[2026-12-22T22:50:38.957Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:38.960Z] Running suite iteration 7/10
+[2026-12-22T22:50:41.096Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:41.097Z] Running suite iteration 8/10
+[2026-12-22T22:50:43.063Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:43.064Z] Running suite iteration 9/10
+[2026-12-22T22:50:45.385Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:45.385Z] Running suite iteration 10/10
+[2026-12-22T22:50:47.928Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T22:50:47.932Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T23:06:07.318Z] Starting detection run 1797980767318 with 10 repeats
+[2026-12-22T23:06:07.319Z] Running suite iteration 1/10
+[2026-12-22T23:06:09.189Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:09.190Z] Running suite iteration 2/10
+[2026-12-22T23:06:11.182Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:11.183Z] Running suite iteration 3/10
+[2026-12-22T23:06:13.351Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:13.353Z] Running suite iteration 4/10
+[2026-12-22T23:06:15.544Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:15.547Z] Running suite iteration 5/10
+[2026-12-22T23:06:17.711Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:17.712Z] Running suite iteration 6/10
+[2026-12-22T23:06:19.871Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:19.872Z] Running suite iteration 7/10
+[2026-12-22T23:06:22.081Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:22.083Z] Running suite iteration 8/10
+[2026-12-22T23:06:24.037Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:24.038Z] Running suite iteration 9/10
+[2026-12-22T23:06:26.304Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:26.305Z] Running suite iteration 10/10
+[2026-12-22T23:06:28.483Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:06:28.487Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T23:21:48.183Z] Starting detection run 1797981708183 with 10 repeats
+[2026-12-22T23:21:48.184Z] Running suite iteration 1/10
+[2026-12-22T23:21:50.075Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:21:50.075Z] Running suite iteration 2/10
+[2026-12-22T23:21:52.203Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:21:52.205Z] Running suite iteration 3/10
+[2026-12-22T23:21:54.145Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:21:54.146Z] Running suite iteration 4/10
+[2026-12-22T23:21:56.420Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:21:56.421Z] Running suite iteration 5/10
+[2026-12-22T23:21:58.493Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:21:58.494Z] Running suite iteration 6/10
+[2026-12-22T23:22:00.673Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:22:00.676Z] Running suite iteration 7/10
+[2026-12-22T23:22:02.885Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:22:02.887Z] Running suite iteration 8/10
+[2026-12-22T23:22:05.019Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:22:05.019Z] Running suite iteration 9/10
+[2026-12-22T23:22:07.295Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:22:07.296Z] Running suite iteration 10/10
+[2026-12-22T23:22:09.257Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:22:09.264Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T23:37:28.778Z] Starting detection run 1797982648778 with 10 repeats
+[2026-12-22T23:37:28.779Z] Running suite iteration 1/10
+[2026-12-22T23:37:30.652Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:30.655Z] Running suite iteration 2/10
+[2026-12-22T23:37:32.866Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:32.868Z] Running suite iteration 3/10
+[2026-12-22T23:37:35.447Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:35.449Z] Running suite iteration 4/10
+[2026-12-22T23:37:37.869Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:37.870Z] Running suite iteration 5/10
+[2026-12-22T23:37:40.161Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:40.162Z] Running suite iteration 6/10
+[2026-12-22T23:37:42.287Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:42.288Z] Running suite iteration 7/10
+[2026-12-22T23:37:44.304Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:44.304Z] Running suite iteration 8/10
+[2026-12-22T23:37:46.457Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:46.458Z] Running suite iteration 9/10
+[2026-12-22T23:37:48.622Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:48.622Z] Running suite iteration 10/10
+[2026-12-22T23:37:50.808Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:37:50.812Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged
+[2026-12-22T23:53:10.869Z] Starting detection run 1797983590869 with 10 repeats
+[2026-12-22T23:53:10.870Z] Running suite iteration 1/10
+[2026-12-22T23:53:12.756Z] Iteration 1: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:12.759Z] Running suite iteration 2/10
+[2026-12-22T23:53:15.033Z] Iteration 2: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:15.034Z] Running suite iteration 3/10
+[2026-12-22T23:53:17.218Z] Iteration 3: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:17.219Z] Running suite iteration 4/10
+[2026-12-22T23:53:19.450Z] Iteration 4: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:19.451Z] Running suite iteration 5/10
+[2026-12-22T23:53:21.829Z] Iteration 5: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:21.831Z] Running suite iteration 6/10
+[2026-12-22T23:53:24.302Z] Iteration 6: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:24.304Z] Running suite iteration 7/10
+[2026-12-22T23:53:26.207Z] Iteration 7: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:26.208Z] Running suite iteration 8/10
+[2026-12-22T23:53:28.188Z] Iteration 8: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:28.188Z] Running suite iteration 9/10
+[2026-12-22T23:53:30.484Z] Iteration 9: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:30.485Z] Running suite iteration 10/10
+[2026-12-22T23:53:32.730Z] Iteration 10: scanned 50 test results (50 passed, 0 failed)
+[2026-12-22T23:53:32.736Z] Detection complete: 500 test executions parsed across 10 runs; 50 test cases scanned, 0 flaky flagged

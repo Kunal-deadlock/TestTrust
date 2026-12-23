@@ -36,3 +36,33 @@
 [2026-12-21T14:23:32.241Z] Investigating src/flaky-date-time.test.ts (flipRate=10.0%)
 [2026-12-21T14:23:32.243Z]   Cause: date-time (confidence=85%)
 [2026-12-21T14:23:32.264Z] Investigation complete: 2 tests diagnosed
+[2026-12-22T14:34:42.236Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T14:37:00.305Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T14:37:45.914Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T14:38:26.236Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T14:40:18.296Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T14:40:58.849Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T14:42:14.350Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T14:57:52.888Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T15:13:33.336Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T15:29:14.117Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T15:44:56.195Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T16:00:40.699Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T16:16:24.985Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T16:32:09.122Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T16:47:50.139Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T17:03:31.343Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T17:19:13.322Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T17:34:56.691Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T21:00:42.488Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T21:16:31.878Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T21:32:18.742Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T21:48:04.393Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T22:03:45.658Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T22:19:24.454Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T22:35:04.950Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T22:50:48.020Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T23:06:28.524Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T23:22:09.321Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T23:37:50.849Z] Investigation complete: 0 tests diagnosed
+[2026-12-22T23:53:32.790Z] Investigation complete: 0 tests diagnosed

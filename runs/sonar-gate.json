@@ -1,8 +1,47 @@
 {
-  "generatedAt": "2026-12-21T14:24:06.013Z",
-  "projectKey": "testtrust-target-app",
-  "status": "NONE",
-  "passed": false,
-  "conditions": [],
+  "generatedAt": "2026-12-22T23:53:52.145Z",
+  "projectKey": "Kunal-deadlock_TestTrust",
+  "authMode": "public",
+  "status": "OK",
+  "passed": true,
+  "blocking": true,
+  "conditions": [
+    {
+      "metric": "new_reliability_rating",
+      "status": "OK",
+      "actual": "1",
+      "threshold": "GT 1"
+    },
+    {
+      "metric": "new_security_rating",
+      "status": "OK",
+      "actual": "1",
+      "threshold": "GT 1"
+    },
+    {
+      "metric": "new_maintainability_rating",
+      "status": "OK",
+      "actual": "1",
+      "threshold": "GT 1"
+    },
+    {
+      "metric": "new_coverage",
+      "status": "OK",
+      "actual": "84.9",
+      "threshold": "LT 80"
+    },
+    {
+      "metric": "new_duplicated_lines_density",
+      "status": "OK",
+      "actual": "0.0",
+      "threshold": "GT 3"
+    },
+    {
+      "metric": "new_security_hotspots_reviewed",
+      "status": "OK",
+      "actual": "100.0",
+      "threshold": "LT 100"
+    }
+  ],
   "openIssues": 0
 }
