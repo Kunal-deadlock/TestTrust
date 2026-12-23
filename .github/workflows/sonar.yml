@@ -10,6 +10,9 @@ on:
 jobs:
   sonarqube:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,4 +65,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: npx --ignore-scripts sonarqube-scanner
+        run: npx --ignore-scripts sonarqube-scanner@5.1.0
