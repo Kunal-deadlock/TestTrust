@@ -1,23 +1,32 @@
 # BUILD_LOG
 
-| Date (UTC) | Agent | Task | Files changed | Why |
-|------------|-------|------|---------------|-----|
-| 2026-12-20T17:15:00Z | kilo | Created repo structure and Phase 1 shared skills | .agents/skills/*, .tirion/skills/* | Foundation for the Kilo/Tirion agent team |
-| 2026-12-20T17:20:00Z | kilo | Phase 2: target-app scaffolding | target-app/package.json, src/*, .github/workflows/*, sonar-project.properties | Small TS app with 50 tests incl 8 seeded flakes |
-| 2026-12-20T17:30:00Z | kilo | Phase 3: Omega runtime install and shared libs | testtrust/package.json, omega.config.json, lib/checkpoint.ts, lib/omega-runner.ts | Omega CLI + omega-core runtime, checkpoint persistence |
-| 2026-12-20T17:35:00Z | kilo | Phase 4: Detector agent | testtrust/agents/detector.ts | Runs suite N times, ranked flaky test list |
-| 2026-12-20T17:40:00Z | kilo | Phase 5: Verifier agent | testtrust/agents/verifier.ts | 30-50 repeats, full suite, SonarQube gate, rollback |
-| 2026-12-20T17:45:00Z | kilo | Phase 6: Investigator agent | testtrust/agents/investigator.ts | Classifies flaky test root causes |
-| 2026-12-20T17:50:00Z | tirion | Phase 7: Fixer agent | testtrust/agents/fixer.ts | Calls tirion --prompt headlessly, patches test/source |
-| 2026-12-20T17:55:00Z | kilo | Phase 8: Reporter agent | testtrust/agents/reporter.ts | Markdown morning report + webhook |
-| 2026-12-20T18:00:00Z | kilo | Phase 9: Crash-recovery state layer | testtrust/lib/state.ts | Idempotent steps, checkpoint resume |
-| 2026-12-20T18:05:00Z | tirion | Phase 10: Omega team wiring + scheduling | testtrust/team.ts, scheduler.ts, run-6-hour.ts | defineTeam wiring, nightly schedule, 6-hour run |
-| 2026-12-20T18:10:00Z | kilo | Phase 12: Scripts, README, BUILD_LOG | scripts/*.ps1, README.md, BUILD_LOG.md | 6-hour run, pull-the-plug, demo scripts |
-| 2026-12-21T09:10:00Z | buffy | Dashboard UI polish + TT owl logo | dashboard/public/index.html, dashboard/public/tt-owl.png, dashboard/src/server.ts | Owl mark and favicon, request race fix for Live/Demo toggle, loading skeletons and progress bar, error retry, debounced search, preserved log scroll, mobile nav bar, responsive layout fixes, PNG MIME type |
-| 2026-12-21T09:10:00Z | buffy | Agent runtime fixes found in full check | testtrust/agents/*.ts, testtrust/team.ts, testtrust/lib/state.ts, testtrust/run-6-hour.ts, testtrust/scheduler.ts | Fixed reporter syntax error, missing imports, require() in ESM, crash-log index bug, defineTeam argument shape, Detector ANSI-output parse bug (empty queue), duplicate detector loop, team step-log writing |
-| 2026-12-21T09:10:00Z | buffy | Next steps guide for SonarQube Cloud and Tirion | NEXT_STEPS.md | Step-by-step setup and known gaps to close before submission |
-| 2026-12-21T10:05:00Z | buffy | Swap TT owl logo | dashboard/public/tt-owl.png | Replaced logo and favicon with the new geometric owl mark (trimmed, transparent, dark on white tile) |
-| 2026-12-21 | kilo | Add MIT license | LICENSE, BUILD_LOG.md | Clarify repository reuse and distribution terms |
-| 2026-12-22T14:35:00Z | buffy | Real Omega workflow runner and crash-safe pull-the-plug recovery | testtrust/lib/night-shift.ts, testtrust/run-6-hour.ts, testtrust/omega.config.json, testtrust/scheduler.ts, testtrust/agents/*.ts, scripts/pull-the-plug-test.mjs, scripts/simulate-pull-the-plug.ps1, scripts/start-the-6-hour-run.ps1 | Run every role agent as an Omega AgentWorkflowRunner step with checkpointing, resume, heartbeats and JSONL logs; fix state overwrite bugs; genuine kill/restart test. |
-| 2026-12-22T14:45:00Z | buffy | SonarQube Cloud quality fixes and project config | dashboard/public/index.html, dashboard/src/snapshot.ts, target-app/src/queue.ts, target-app/src/flaky-order.test.ts, target-app/.github/workflows/test.yml (removed), .github/workflows/sonar.yml, .github/workflows/test.yml, sonar-project.properties, testtrust/agents/detector.ts, fixer.ts, verifier.ts, scheduler.ts, sonar-gate.ts | Fix all 29 open SonarCloud findings: Number.isNaN/isFinite, backtracking regexes, floating promise, missing assertion, path validation for LLM edits, no shell for test runs, safer Omega CLI invocation, one project config for main. |
-| 2026-12-22T14:47:00Z | buffy | Readiness README and run documentation | README.md, .gitignore | Document agents, Omega workflow, Tirion/SonarQube setup, 6-hour run, pull-the-plug evidence and verified results. |
+Chronological build log. Dates are the real commit dates from `git log` (`%ad`, short date). No times are invented; entries without a known date are omitted.
+
+| Date | Milestone | What was built |
+|------|-----------|----------------|
+| 2026-12-21 | Pipeline scaffolding | Initial commit: TestTrust night-shift flaky test pipeline and dashboard. |
+| 2026-12-21 | License | Add MIT license (`LICENSE`). |
+| 2026-12-21 | Detector agent | Fresh queue per run, auto-flag always-failing real bugs, detector parsing polish, fresh-run cleanup. |
+| 2026-12-21 | Fixer agent | Build-mode edits with verify + rollback and import-scoped context. |
+| 2026-12-21 | Flaky test fixes | Deterministic date-time, seeded randomness (`vi.spyOn`), reset shared counter in `beforeEach`, fix off-by-one in `countItems`; verified 5x. |
+| 2026-12-21 | Reporter agent | Reporting and error handling polish. |
+| 2026-12-21 | Dashboard v1 | Drive every panel from `runs/` and read live `sonar-gate.json`; fix `state.mode` load crash. |
+| 2026-12-21 | CI / SonarQube | Scan `demo-flaky`; shared project key and org for scanner; point npm cache at target-app lockfile. |
+| 2026-12-21 | Runs artifacts | Refresh artifacts from clean detection and report; restore verified runs for demo; untrack `runs_backup`. |
+| 2026-12-21 | Docs | Add project README with architecture, usage, and results; rewrite README for Sonar config and results. |
+| 2026-12-22 | Dashboard theme | Themeable UI with dark/light modes and system fonts. |
+| 2026-12-22 | Omega workflow | Run agents as an Omega workflow with crash-safe resume (checkpointing, heartbeats, JSONL logs). |
+| 2026-12-22 | Sonar quality | Clear remaining Sonar findings and add agent tests. |
+| 2026-12-23 | Final submission | Merge to main (commit d2e959c); dashboard coverage 96.81%; green CI on PR #3; tag v1.0.0. |
+
+## Run log summary
+
+Source: `runs/logs/night-shift.jsonl` (structured JSONL) and `runs/omega-run.json`.
+
+- Qualifying run id: `night-1797950515440`, started `2026-12-22T14:41:55.440Z`, ends `2026-12-22T20:41:55.440Z`, target hours 6, status `running`, iteration 12 (as of last heartbeat).
+- Log span: `2026-12-22T14:34:11.338Z` to `2026-12-22T17:45:17.082Z`.
+- Run starts recorded: 5. Cycle completions: 17, all `succeeded`. Run completions: 3. Resume/recovery events: 6 (2 `run.resumed`, 2 `recovery.resumed`, 2 `workflow.resumed`).
+- Heartbeats: 35. Checkpoints saved: 157.
+- Tests handled: 4 flaky tests in the 50-test suite (date-time, randomness, real-bug, shared-state), each fixed and verified across 5 repeats. Suite flake rate 8.0% -> 0.0%.
+- Pull-the-plug test: passed (see `runs/logs/pull-the-plug.log` and `runs/logs/pull-the-plug.json`).
+- SonarQube gate: `OK` (passing), 0 open issues (`runs/sonar-gate.json`).

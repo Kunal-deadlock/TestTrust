@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Kunal-deadlock/TestTrust/security/advisories/new
+    about: Report a security problem privately with GitHub private vulnerability reporting.
+  - name: Architecture and runbook
+    url: https://github.com/Kunal-deadlock/TestTrust/tree/main/docs
+    about: Read the architecture notes and the runbook before opening an issue.

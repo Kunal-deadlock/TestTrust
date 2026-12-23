@@ -1,5 +1,6 @@
 {
-  "generatedAt": "2026-12-21T14:24:06.900Z",
+  "generatedAt": "2026-12-22T23:53:52.195Z",
+  "headline": "Suite flake rate: 8.0% -> 0.0%",
   "totals": {
     "tests": 4,
     "fixed": 4,
@@ -75,5 +76,50 @@
       },
       "status": "fixed+verified"
     }
-  ]
+  ],
+  "sonar": {
+    "projectKey": "Kunal-deadlock_TestTrust",
+    "status": "OK",
+    "passed": true,
+    "openIssues": 0,
+    "conditions": [
+      {
+        "metric": "new_reliability_rating",
+        "status": "OK",
+        "actual": "1",
+        "threshold": "GT 1"
+      },
+      {
+        "metric": "new_security_rating",
+        "status": "OK",
+        "actual": "1",
+        "threshold": "GT 1"
+      },
+      {
+        "metric": "new_maintainability_rating",
+        "status": "OK",
+        "actual": "1",
+        "threshold": "GT 1"
+      },
+      {
+        "metric": "new_coverage",
+        "status": "OK",
+        "actual": "84.9",
+        "threshold": "LT 80"
+      },
+      {
+        "metric": "new_duplicated_lines_density",
+        "status": "OK",
+        "actual": "0.0",
+        "threshold": "GT 3"
+      },
+      {
+        "metric": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actual": "100.0",
+        "threshold": "LT 100"
+      }
+    ],
+    "generatedAt": "2026-12-22T23:53:52.145Z"
+  }
 }

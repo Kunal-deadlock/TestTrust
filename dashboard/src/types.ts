@@ -102,6 +102,70 @@ export interface SonarGate {
   warning?: string;
 }
 
+export interface LogStep {
+  nodeId: string;
+  startedAt: string;
+  endedAt: string;
+}
+
+export interface LogCycle {
+  cycle: number;
+  startedAt: string;
+  completedAt: string | null;
+  status: string;
+  heartbeats: number;
+  steps: LogStep[];
+}
+
+export interface HeartbeatPoint {
+  ts: string;
+  cycle: number;
+  elapsedMs: number | null;
+}
+
+export interface ResumeMarker {
+  ts: string;
+  event: string;
+  cycle: number | null;
+  checkpointId?: string;
+}
+
+export interface Timeline {
+  runId: string;
+  startedAt: string;
+  endsAt: string;
+  targetHours: number;
+  status: string;
+  iteration: number | null;
+  cycles: LogCycle[];
+  heartbeats: HeartbeatPoint[];
+  resumes: ResumeMarker[];
+  elapsedMsFromLog: number;
+  interruptedMs: number;
+  lastLogAt: string | null;
+  eventCount: number;
+}
+
+export interface TestEvidence {
+  testId: string;
+  testPath: string;
+  cause: string;
+  diagnosedAt: string | null;
+  fixedAt: string | null;
+  fixStatus: string | null;
+  verifiedAt: string | null;
+  runs: number | null;
+  failures: number | null;
+  passed: boolean | null;
+}
+
+export interface BeforeRate {
+  testPath: string;
+  flipRate: number;
+  repeats: number | null;
+  at: string;
+}
+
 export interface Snapshot {
   generatedAt: string;
   lastRunAt: string;
@@ -125,5 +189,8 @@ export interface Snapshot {
   crashLog: CrashLogEntry[];
   needsYou: NeedItem[];
   stepLog: string[];
+  timeline: Timeline | null;
+  evidence: TestEvidence[];
+  beforeRates: BeforeRate[];
   parseWarnings: string[];
 }

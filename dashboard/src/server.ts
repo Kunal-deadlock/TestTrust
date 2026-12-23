@@ -53,6 +53,23 @@ function isSafePublicPath(rel: string): boolean {
   return resolved.startsWith(normalize(PUBLIC_DIR));
 }
 
+const RUN_DOCS: Record<string, string> = {
+  '/runs/morning-report.md': 'morning-report.md',
+  '/runs/report.md': 'report.md',
+};
+
+function serveRunDoc(urlPath: string, res: ServerResponse): boolean {
+  const name = RUN_DOCS[urlPath];
+  if (!name) return false;
+  try {
+    const body = readFileSync(join(options().runsDir, name));
+    send(res, 200, body, 'text/markdown; charset=utf-8');
+  } catch {
+    send(res, 404, 'not found', 'text/plain; charset=utf-8');
+  }
+  return true;
+}
+
 function servePublic(urlPath: string, res: ServerResponse): void {
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   if (!isSafePublicPath(rel)) {
@@ -90,11 +107,13 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
     json(res, 200, { ok: true, write: false });
     return;
   }
+  if (serveRunDoc(url.pathname, res)) return;
 
   servePublic(url.pathname, res);
 }
 
 const port = Number.parseInt(env('PORT', '8787'), 10);
+const host = env('HOST', '127.0.0.1');
 
 export function createDashboardServer() {
   return createServer(handle);
@@ -102,8 +121,8 @@ export function createDashboardServer() {
 
 export function startDashboardServer(listenPort = port) {
   const server = createDashboardServer();
-  server.listen(listenPort, () => {
-    process.stdout.write(`TestTrust dashboard (read-only) http://127.0.0.1:${listenPort}\n`);
+  server.listen(listenPort, host, () => {
+    process.stdout.write(`TestTrust dashboard (read-only) http://${host}:${listenPort}\n`);
     process.stdout.write(`Live data: GET /api/snapshot\n`);
     process.stdout.write(`Reads RUNS_DIR=${options().runsDir} — never writes.\n`);
   });
