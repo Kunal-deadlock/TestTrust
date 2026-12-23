@@ -190,7 +190,7 @@ function parseNightLog(
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    const ev = parseJsonSafe<Record<string, any>>(trimmed);
+    const ev = parseJsonSafe<Record<string, unknown>>(trimmed);
     if (!ev || typeof ev.ts !== 'string') continue;
     if (runId && ev.runId !== runId) continue;
     eventCount++;
@@ -354,9 +354,9 @@ export function loadSnapshot(options: LoadOptions): Snapshot {
     else warnings.push(`verification/${file} ignored (invalid JSON)`);
   }
 
-  const reportJson = reportJsonRaw ? parseJsonSafe<Record<string, any>>(reportJsonRaw) : null;
+  const reportJson = reportJsonRaw ? parseJsonSafe<Record<string, unknown>>(reportJsonRaw) : null;
   const omegaRaw = readText(join(runsDir, 'omega-run.json'), warnings, 'omega-run.json');
-  const omega = omegaRaw ? parseJsonSafe<Record<string, any>>(omegaRaw) : null;
+  const omega = omegaRaw ? parseJsonSafe<Record<string, unknown>>(omegaRaw) : null;
   const nightRaw = readText(join(runsDir, 'logs', 'night-shift.jsonl'), warnings, 'night-shift.jsonl');
   const detectorRaw = readText(join(runsDir, 'logs', 'detector.log'), warnings, 'detector.log');
   const tests = buildTestRows(queue, diagnoses, fixes, verifications, state);

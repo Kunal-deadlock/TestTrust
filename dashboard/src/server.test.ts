@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -72,5 +72,32 @@ describe('read-only dashboard HTTP server', () => {
     const missing = await fetch(`${base}/not-found.svg`);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe('not found');
+  });
+
+  it('serves allowlisted run reports and does not expose arbitrary run files', async () => {
+    const runsDir = mkdtempSync(join(tmpdir(), 'dashboard-reports-'));
+    tempDirs.push(runsDir);
+    process.env.RUNS_DIR = runsDir;
+    writeFileSync(join(runsDir, 'report.md'), '# Report\n');
+    writeFileSync(join(runsDir, 'morning-report.md'), '# Morning report\n');
+    writeFileSync(join(runsDir, 'private.json'), '{}');
+    const base = await startServer();
+
+    for (const path of ['/runs/report.md', '/runs/morning-report.md']) {
+      const response = await fetch(`${base}${path}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/markdown');
+    }
+
+    expect((await fetch(`${base}/runs/private.json`)).status).toBe(404);
+  });
+
+  it('returns a missing run document as 404', async () => {
+    const runsDir = mkdtempSync(join(tmpdir(), 'dashboard-missing-reports-'));
+    tempDirs.push(runsDir);
+    process.env.RUNS_DIR = runsDir;
+    const base = await startServer();
+
+    expect((await fetch(`${base}/runs/report.md`)).status).toBe(404);
   });
 });

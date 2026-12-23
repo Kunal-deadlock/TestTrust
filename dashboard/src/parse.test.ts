@@ -187,6 +187,89 @@ describe('report helpers', () => {
 });
 
 describe('loadSnapshot', () => {
+  it('builds timeline, evidence, and before-flake rates from live artifacts', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tt-timeline-'));
+    mkdirSync(join(dir, 'logs'));
+    mkdirSync(join(dir, 'diagnosis'));
+    mkdirSync(join(dir, 'fixes'));
+    mkdirSync(join(dir, 'verification'));
+    writeFileSync(join(dir, 'omega-run.json'), JSON.stringify({
+      runId: 'run-1',
+      startedAt: '2026-12-20T17:00:00.000Z',
+      endsAt: '2026-12-20T23:00:00.000Z',
+      targetHours: 6,
+      status: 'running',
+      iteration: 2,
+    }));
+    writeFileSync(join(dir, 'queue.json'), JSON.stringify([
+      { testId: 'a', testPath: 'src/a.test.ts', flipRate: 0.4 },
+    ]));
+    writeFileSync(join(dir, 'diagnosis', 'a.json'), JSON.stringify({
+      testId: 'a',
+      testPath: 'src/a.test.ts',
+      cause: 'timing',
+      diagnosedAt: '2026-12-20T17:05:00.000Z',
+    }));
+    writeFileSync(join(dir, 'fixes', 'a.json'), JSON.stringify({
+      testId: 'a',
+      testPath: 'src/a.test.ts',
+      status: 'fixed',
+      fixedAt: '2026-12-20T17:10:00.000Z',
+    }));
+    writeFileSync(join(dir, 'verification', 'a.json'), JSON.stringify({
+      testId: 'a',
+      testPath: 'src/a.test.ts',
+      passed: true,
+      runs: 20,
+      failures: 0,
+      verifiedAt: '2026-12-20T17:20:00.000Z',
+    }));
+    writeFileSync(join(dir, 'logs', 'night-shift.jsonl'), [
+      JSON.stringify({ ts: '2026-12-20T17:00:00.000Z', runId: 'run-1', event: 'cycle.started', cycle: 1 }),
+      JSON.stringify({ ts: '2026-12-20T17:01:00.000Z', runId: 'run-1', event: 'heartbeat', cycle: 1, elapsedMs: 60000 }),
+      JSON.stringify({ ts: '2026-12-20T17:02:00.000Z', runId: 'run-1', event: 'omega.workflow.step.started', cycle: 1, nodeId: 'detector', workflowRunId: 'workflow-1' }),
+      JSON.stringify({ ts: '2026-12-20T17:03:00.000Z', runId: 'run-1', event: 'omega.workflow.step.finished', cycle: 1, nodeId: 'detector', workflowRunId: 'workflow-1' }),
+      JSON.stringify({ ts: '2026-12-20T17:04:00.000Z', runId: 'run-1', event: 'recovery.resumed', stoppedAt: '2026-12-20T17:03:30.000Z', resumedAt: '2026-12-20T17:04:00.000Z', cycle: 1 }),
+      JSON.stringify({ ts: '2026-12-20T17:05:00.000Z', runId: 'run-1', event: 'cycle.completed', cycle: 1, status: 'succeeded' }),
+      'not json',
+    ].join('\n'));
+    writeFileSync(join(dir, 'logs', 'detector.log'), [
+      '[2026-12-20T17:00:00.000Z] Starting detection run r1 with 20 repeats',
+      '[2026-12-20T17:01:00.000Z] src/a.test.ts flipRate=40.0%',
+      '[2026-12-20T17:02:00.000Z] Detection complete:',
+    ].join('\n'));
+
+    const snap = loadSnapshot({
+      runsDir: dir,
+      suiteSize: 50,
+      targetHours: 6,
+      nowMs: Date.parse('2026-12-20T17:30:00.000Z'),
+    });
+
+    expect(snap.timeline).toMatchObject({
+      runId: 'run-1',
+      targetHours: 6,
+      status: 'running',
+      iteration: 2,
+      eventCount: 6,
+    });
+    expect(snap.timeline?.cycles).toHaveLength(1);
+    expect(snap.timeline?.cycles[0]?.steps[0]).toMatchObject({ nodeId: 'detector' });
+    expect(snap.timeline?.heartbeats).toHaveLength(1);
+    expect(snap.timeline?.resumes).toHaveLength(1);
+    expect(snap.evidence[0]).toMatchObject({
+      testId: 'a',
+      cause: 'timing',
+      fixStatus: 'fixed',
+      runs: 20,
+      failures: 0,
+      passed: true,
+    });
+    expect(snap.beforeRates).toEqual([
+      { testPath: 'src/a.test.ts', flipRate: 0.4, repeats: 20, at: '2026-12-20T17:01:00.000Z' },
+    ]);
+  });
+
   it('handles an empty runs directory', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tt-empty-'));
     const snap = loadSnapshot({ runsDir: dir, suiteSize: 50, targetHours: 6, nowMs: Date.parse('2026-12-20T18:00:00.000Z') });
