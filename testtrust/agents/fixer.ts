@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { loadCheckpoint, saveCheckpoint } from '../lib/checkpoint';
@@ -10,6 +10,24 @@ const TARGET_APP = join(ROOT, 'target-app');
 const MAX_ATTEMPTS = 3;
 const VERIFY_REPEATS = 3;
 
+/** Returns true if any path component from root to full is a symlink. */
+function hasSymlink(full: string, root: string): boolean {
+  const rel = relative(root, full);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return true;
+  const parts = rel.split(sep);
+  let cur = root;
+  for (const part of parts) {
+    cur = join(cur, part);
+    try {
+      if (lstatSync(cur).isSymbolicLink()) return true;
+    } catch {
+      // Component does not exist yet; stop checking deeper components.
+      break;
+    }
+  }
+  return false;
+}
+
 /** Resolve an existing TypeScript file inside target-app; null for anything else. */
 export function safeTargetFile(relPath: string, targetApp = TARGET_APP): string | null {
   if (!relPath || relPath.includes('\0') || relPath.includes('..')) return null;
@@ -17,6 +35,7 @@ export function safeTargetFile(relPath: string, targetApp = TARGET_APP): string 
   const full = resolve(targetApp, relPath);
   const inside = relative(targetApp, full);
   if (!inside || inside.startsWith('..') || isAbsolute(inside)) return null;
+  if (hasSymlink(full, targetApp)) return null;
   return full;
 }
 
@@ -88,13 +107,17 @@ function localImportedFiles(
   targetApp = TARGET_APP,
 ): Record<string, string> {
   const out: Record<string, string> = {};
+  if (!safeTargetFile(testPath, targetApp)) return out;
   const testDir = join(targetApp, testPath.replace(/\/[^/]*$/, ''));
   const re = /from\s+['"](\.[^'"]+)['"]/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(testSource)) !== null) {
     let p = join(testDir, m[1]);
     if (!p.endsWith('.ts')) p += '.ts';
-    if (existsSync(p)) out[relPath(p, targetApp)] = readFileSafe(p);
+    const rel = relative(targetApp, p).split(sep).join('/');
+    if (!safeTargetFile(rel, targetApp)) continue;
+    if (hasSymlink(p, targetApp)) continue;
+    if (existsSync(p)) out[rel] = readFileSafe(p);
   }
   return out;
 }
@@ -150,7 +173,7 @@ export function extractFileBlocks(output: string): Record<string, string> {
             .replace(/^target-app[\\/]+/, '')
             .replace(/^\.?[\\/]+/, '')
             .replace(/[\\/]+/g, '/');
-          if (rel) {
+          if (rel && /^[A-Za-z0-9_./-]+\.ts$/.test(rel) && !rel.includes('..')) {
             name = rel;
             body = [];
           }
@@ -182,6 +205,16 @@ function writeFiles(files: Record<string, string>, targetApp: string, runsDir: s
   for (const [rel, content] of Object.entries(files)) {
     const fullPath = safeTargetFile(rel, targetApp);
     if (!fullPath || !existsSync(fullPath)) continue;
+    if (hasSymlink(fullPath, targetApp)) {
+      log(`Refusing to write through a symlinked path: ${rel}`, runsDir);
+      continue;
+    }
+    try {
+      if (lstatSync(fullPath).isSymbolicLink()) {
+        log(`Refusing to write a symlinked file: ${rel}`, runsDir);
+        continue;
+      }
+    } catch {}
     if (readFileSafe(fullPath) !== content) {
       writeFileSync(fullPath, content);
       log(`Wrote ${rel}`, runsDir);
@@ -202,7 +235,7 @@ export function callTirion(prompt: string): string {
     tirionBinary(),
     ['--prompt', '-', '--mode', 'build', '--access', 'workspace', '--format', 'text', '-q'],
     {
-      cwd: ROOT,
+      cwd: TARGET_APP,
       input: prompt,
       encoding: 'utf8',
       timeout: 300000,
@@ -239,6 +272,15 @@ function verifyTest(testPath: string, targetApp = TARGET_APP, runsDir = RUNS_DIR
 export async function fixTest(diagnosis: Diagnosis, options: FixTestOptions = {}): Promise<FixResult> {
   const runsDir = options.runsDir ?? RUNS_DIR;
   const targetApp = options.targetApp ?? TARGET_APP;
+  if (!safeTargetFile(diagnosis.testPath, targetApp)) {
+    log(`Refusing unsafe test path: ${diagnosis.testPath}`, runsDir);
+    return {
+      testId: diagnosis.testId, testPath: diagnosis.testPath, cause: diagnosis.cause,
+      fixApplied: false, filesChanged: [], attempts: 0, tirionPrompt: '',
+      tirionOutput: '', status: 'skipped', reason: 'Unsafe or out-of-bounds test path',
+      fixedAt: new Date().toISOString(),
+    };
+  }
   const fixesDir = join(runsDir, 'fixes');
   const srcDir = join(targetApp, 'src');
   const maxAttempts = options.maxAttempts ?? MAX_ATTEMPTS;
